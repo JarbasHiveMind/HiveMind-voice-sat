@@ -81,19 +81,15 @@ def test_gui_message_from_master_reaches_the_display_session(host):
     assert started.namespace_manager.is_namespace_active(SKILL, "default")
 
 
-def test_page_event_goes_to_the_master_in_the_satellite_session(host):
+@pytest.mark.parametrize("msg_type", [
+    "gui.clear.namespace", f"{SKILL}.refresh", "gui.interaction",
+    "ovos.common_play.search", "ovos.common_play.play_search", "ovos.common_play.skills.get"])
+def test_display_messages_never_go_to_the_master(host, msg_type):
     started, hive, _ = host
     hive.internal_bus.emit(page_show_from_master())
-    started.bus.emit(Message(f"{SKILL}.refresh", {}, {"session": {"session_id": "default"}}))
-    assert [m.msg_type for m in hive.sent] == [f"{SKILL}.refresh"]
-    assert hive.sent[0].context["session"]["session_id"] == SATELLITE_SESSION
-
-
-def test_display_messages_stay_on_the_satellite(host):
-    started, hive, _ = host
     local = []
-    hive.internal_bus.on("gui.clear.namespace", local.append)
-    started.bus.emit(Message("gui.clear.namespace", {}, {"skill_id": SKILL}))
+    hive.internal_bus.on(msg_type, local.append)
+    started.bus.emit(Message(msg_type, {}, {"skill_id": SKILL, "session": {"session_id": "default"}}))
     assert len(local) == 1
     assert hive.sent == []
 

@@ -57,13 +57,7 @@ Start the GUI client after the satellite.
 4. The host gives the message to `NamespaceManager` in the session `default`. The Qt5 client sends no session, so its adapter session is `default`.
 5. `NamespaceManager` calls the hooks of the adapters, and the adapters update the GUI clients.
 
-An event from a page goes back to the master. These messages go to the master:
-
-- A message whose type starts with the name of a namespace on the stack of ovos-gui, for example `ovos-skill-weather.openvoiceos.refresh`.
-- `gui.interaction`.
-- The OCP search messages: `ovos.common_play.search`, `ovos.common_play.play_search` and `ovos.common_play.skills.get`.
-
-The host sends these messages in the session of the satellite. All other GUI messages stay on the satellite.
+The GUI is local to the satellite. Page events, `gui.interaction` and the OCP search messages from the display stay on the internal bus of the satellite. The satellite sends no GUI message to the master.
 
 ## Core bus endpoint
 
@@ -79,16 +73,7 @@ The host answers `mycroft.gui_service.is_alive` and `mycroft.skills.is_alive`. W
 
 ## Master configuration
 
-The master needs no configuration to send GUI messages to the satellite. The message type ACL of hivemind-core applies only to the messages that the satellite sends.
-
-Let the satellite send the page events of the skills that it shows, `gui.interaction` and the OCP search messages. Replace `1` with the node ID of the satellite:
-
-```bash
-hivemind-core allow-msg gui.interaction ovos.common_play.search ovos.common_play.play_search ovos.common_play.skills.get 1
-hivemind-core allow-msg ovos-skill-weather.openvoiceos.refresh 1
-```
-
-The ACL compares the full message type. Add each page event that a skill uses. When the master refuses a message, the satellite logs `hive.policy.denied` at the WARNING level.
+The master needs no configuration. hivemind-core sends each GUI message whose destination is the satellite to that satellite. The message type ACL of hivemind-core applies only to the messages that the satellite sends, and the satellite sends no GUI messages.
 
 ## Related
 
