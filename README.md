@@ -91,6 +91,16 @@ Options:
   --help            Show this message and exit.
 ```
 
+## GUI
+
+The satellite can show the GUI of the skills on its own display. Install the `gui` extra and a GUI adapter, then set `gui.satellite.enabled` to `true` in `mycroft.conf`:
+
+```bash
+uv pip install "HiveMind-voice-sat[gui]" ovos-legacy-mycroft-gui-plugin
+```
+
+Refer to [docs/gui.md](docs/gui.md).
+
 ## Documentation
 
 Full zero-to-hero docs live in **[docs/](docs/index.md)**:
@@ -99,7 +109,7 @@ Full zero-to-hero docs live in **[docs/](docs/index.md)**:
 - [Getting started](docs/getting-started.md)
 - [Configuration reference](docs/configuration.md)
 - [Architecture (advanced)](docs/architecture.md)
-
+- [GUI host](docs/gui.md)
 - [Deployment (systemd / Raspberry Pi)](docs/deployment.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Testing & development](docs/testing.md)

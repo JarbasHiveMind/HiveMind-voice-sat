@@ -27,7 +27,7 @@ dependencies = [
     # ovos-plugin-manager lifted its ovos-bus-client cap to <3.0.0 in 2.4.1a1;
     # stable 2.2.0 still caps <2.0.0, so the floor must be this prerelease for
     # the 2.x stack to resolve (pinned as the minimum; pip needs no --pre).
-    "ovos-plugin-manager>=2.11.6a1,<3.0.0",
+    "ovos-plugin-manager>=2.11.6a1,<4.0.0",
     "ovos-vad-plugin-silero",
     "ovos-stt-plugin-server",
     "ovos-tts-plugin-server",
@@ -40,6 +40,9 @@ dependencies = [
 # Microphone backends (pick one for your platform).
 linux = ["ovos-microphone-plugin-alsa"]
 mac = ["ovos-microphone-plugin-sounddevice"]
+# GUI host: ovos-gui and the GUI adapter plugins on the satellite display.
+# OVOSGUIAdapterFactory is in ovos-plugin-manager 3.x only.
+gui = ["ovos-gui>=1.6.0a1", "ovos-plugin-manager>=3.2.5a2,<4.0.0"]
 # Lightweight unit/smoke deps run across the full python matrix in build_tests.
 test = ["pytest"]
 # Full HiveMind-side end-to-end stack: boots a real hivemind-core hub via
