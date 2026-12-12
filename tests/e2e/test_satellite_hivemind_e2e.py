@@ -120,10 +120,9 @@ class CapturingTTS(TTS):
 
 
 def _test_identity():
-    """An identity file of its own: the client refuses the shared default (HIVEMIND-CRYPTO-1 §2)."""
-    import tempfile
+    """An identity of its own: the client refuses the shared default (HIVEMIND-CRYPTO-1 §2)."""
     from hivemind_bus_client.identity import NodeIdentity
-    return NodeIdentity(identity_file=tempfile.mkdtemp() + "/_identity.json")
+    return NodeIdentity(app_name="voice-sat-e2e", shared_fallback=False)
 
 def _hub_with_satellite(allowed_types):
     """Boot a real loopback hub and pre-register one satellite key."""

@@ -37,10 +37,9 @@ pytestmark = pytest.mark.timeout(120)
 
 
 def _test_identity():
-    """An identity file of its own: the client refuses the shared default (HIVEMIND-CRYPTO-1 §2)."""
-    import tempfile
+    """An identity of its own: the client refuses the shared default (HIVEMIND-CRYPTO-1 §2)."""
     from hivemind_bus_client.identity import NodeIdentity
-    return NodeIdentity(identity_file=tempfile.mkdtemp() + "/_identity.json")
+    return NodeIdentity(app_name="voice-sat-e2e", shared_fallback=False)
 
 def _wait(pred, timeout=10.0):
     deadline = time.time() + timeout
