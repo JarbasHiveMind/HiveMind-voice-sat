@@ -35,6 +35,12 @@ from test_satellite_hivemind_e2e import (
 pytestmark = pytest.mark.timeout(120)
 
 
+
+def _test_identity():
+    """An identity of its own: the client refuses the shared default (HIVEMIND-CRYPTO-1 §2)."""
+    from hivemind_bus_client.identity import NodeIdentity
+    return NodeIdentity(app_name="voice-sat-e2e", shared_fallback=False)
+
 def _wait(pred, timeout=10.0):
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -88,7 +94,8 @@ def test_voiceclient_does_not_raise_before_the_bus_runs():
     """PlaybackService has bound Configuration to a client that is not running
     yet. Constructing VoiceClient must not try to send configuration.patch on
     it (dev: ValueError 'You must execute run_forever() before emitting')."""
-    cold = HiveMessageBusClient(key="k", password="p", host="ws://127.0.0.1", port=1)
+    cold = HiveMessageBusClient(key="k", password="p", host="ws://127.0.0.1", port=1,
+                                identity=_test_identity())
     audio = client = None
     try:
         audio = _audio(cold)

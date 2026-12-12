@@ -30,6 +30,7 @@ This table shows where each satellite sits on the local-vs-remote processing axi
 | [Getting started](getting-started.md) | First-time setup, pairing, first run |
 | [Configuration](configuration.md) | CLI flags, config file, plugin selection |
 | [Architecture](architecture.md) | On-device pipeline, wire protocol, trade-offs |
+| [GUI host](gui.md) | The display of the satellite: ovos-gui, GUI adapters, master ACL |
 | [Deployment](deployment.md) | systemd service, Raspberry Pi, audio hardware |
 | [Troubleshooting](troubleshooting.md) | Common failure modes and fixes |
 | [Testing](testing.md) | Test tiers, the bus-client 2.x stack, running e2e |

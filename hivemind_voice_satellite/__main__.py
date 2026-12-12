@@ -5,10 +5,12 @@ from hivemind_bus_client import HiveMessageBusClient
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_ggwave import GGWaveSlave
 from ovos_audio.service import PlaybackService
+from ovos_config import Configuration
 from ovos_utils import wait_for_exit_signal
 from ovos_utils.log import init_service_logger, LOG
 
 from hivemind_voice_satellite import VoiceClient
+from hivemind_voice_satellite.gui import start_gui_host
 from hivemind_voice_satellite.service import _keep_configuration_sync_local
 
 
@@ -86,6 +88,9 @@ def connect(host, key, password, port, selfsigned, siteid):
     audio.daemon = True
     audio.start()
 
+    # ovos-gui for the display, when the gui extra is installed and enabled
+    gui = start_gui_host(bus, Configuration().get("gui", {}))
+
     # STT listener thread
     service = VoiceClient(bus=bus)
     service.daemon = True
@@ -111,6 +116,8 @@ def connect(host, key, password, port, selfsigned, siteid):
     audio.shutdown()
     if phal:
         phal.shutdown()
+    if gui:
+        gui.shutdown()
 
 
 if __name__ == '__main__':
