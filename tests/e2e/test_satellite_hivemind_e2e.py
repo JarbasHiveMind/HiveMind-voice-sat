@@ -118,6 +118,13 @@ class CapturingTTS(TTS):
 # Loopback hub + real satellite bus helpers.
 # ---------------------------------------------------------------------------
 
+
+def _test_identity():
+    """An identity file of its own: the client refuses the shared default (HIVEMIND-CRYPTO-1 §2)."""
+    import tempfile
+    from hivemind_bus_client.identity import NodeIdentity
+    return NodeIdentity(identity_file=tempfile.mkdtemp() + "/_identity.json")
+
 def _hub_with_satellite(allowed_types):
     """Boot a real loopback hub and pre-register one satellite key."""
     b = TopologyBuilder()
@@ -138,6 +145,7 @@ def _connect_real_bus(url, useragent="sat-e2e"):
     """Open the satellite's REAL HiveMessageBusClient against the loopback hub."""
     host, port = _host_port(url)
     bus = HiveMessageBusClient(key="sat-key", password="sat-pass",
+                               identity=_test_identity(),
                                host=host, port=port,
                                useragent=useragent, self_signed=False)
     bus.connect(site_id="test-site")
