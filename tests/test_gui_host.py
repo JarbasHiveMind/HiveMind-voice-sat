@@ -84,18 +84,32 @@ def test_gui_message_from_master_reaches_the_display_session(host):
 def test_page_event_goes_to_the_master_in_the_satellite_session(host):
     started, hive, _ = host
     hive.internal_bus.emit(page_show_from_master())
+    hive.sent.clear()  # ovos-gui reports the page that it showed
     started.bus.emit(Message(f"{SKILL}.refresh", {}, {"session": {"session_id": "default"}}))
     assert [m.msg_type for m in hive.sent] == [f"{SKILL}.refresh"]
     assert hive.sent[0].context["session"]["session_id"] == SATELLITE_SESSION
 
 
-def test_display_messages_stay_on_the_satellite(host):
+def test_every_display_message_goes_to_the_master_and_stays_local(host):
     started, hive, _ = host
     local = []
     hive.internal_bus.on("gui.clear.namespace", local.append)
     started.bus.emit(Message("gui.clear.namespace", {}, {"skill_id": SKILL}))
     assert len(local) == 1
-    assert hive.sent == []
+    assert [m.msg_type for m in hive.sent] == ["gui.clear.namespace"]
+
+
+def test_shell_action_goes_to_the_master_in_the_satellite_session(host):
+    started, hive, _ = host
+    started.bus.emit(Message("mycroft.stop", {}, {"session": {"session_id": "default"}}))
+    assert [m.msg_type for m in hive.sent] == ["mycroft.stop"]
+    assert hive.sent[0].context["session"]["session_id"] == SATELLITE_SESSION
+
+
+def test_page_event_after_the_namespace_left_still_goes_to_the_master(host):
+    started, hive, _ = host
+    started.bus.emit(Message(f"{SKILL}.gui.page_gained_focus", {}, {"session": {"session_id": "default"}}))
+    assert [m.msg_type for m in hive.sent] == [f"{SKILL}.gui.page_gained_focus"]
 
 
 def test_alive_checks_are_answered(host):
