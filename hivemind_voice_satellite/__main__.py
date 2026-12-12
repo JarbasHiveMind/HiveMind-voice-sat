@@ -5,27 +5,31 @@ from hivemind_bus_client import HiveMessageBusClient
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_ggwave import GGWaveSlave
 from ovos_audio.service import PlaybackService
+from ovos_config import Configuration
 from ovos_utils import wait_for_exit_signal
 from ovos_utils.log import init_service_logger, LOG
 
 from hivemind_voice_satellite import VoiceClient
+from hivemind_voice_satellite.gui import start_gui_host
+from hivemind_voice_satellite.service import _keep_configuration_sync_local
 
 
 @click.command(help="connect to HiveMind")
 @click.option("--host", help="hivemind host", type=str, default="")
 @click.option("--key", help="Access Key", type=str, default="")
 @click.option("--password", help="Password for key derivation", type=str, default="")
-@click.option("--port", help="HiveMind port number", type=int, default=5678)
+@click.option("--port", help="HiveMind port number", type=int, required=False)
 @click.option("--selfsigned", help="accept self signed certificates", is_flag=True)
 @click.option("--siteid", help="location identifier for message.context", type=str, default="")
 def connect(host, key, password, port, selfsigned, siteid):
     init_service_logger("HiveMind-voice-sat")
 
-    identity = NodeIdentity()
+    identity = NodeIdentity(app_name="voice-sat")
     password = password or identity.password
     key = key or identity.access_key
     siteid = siteid or identity.site_id or "unknown"
     host = host or identity.default_master
+    port = port or identity.default_port or 5678
 
     if not password:
         LOG.info("starting hivemind-ggwave, waiting for audio password")
@@ -68,18 +72,24 @@ def connect(host, key, password, port, selfsigned, siteid):
         exit(1)
 
     # connect to hivemind
+    # identity= too: without it the client builds NodeIdentity() and presents
+    # the shared Noise and RSA keys under this application's access key
     bus = HiveMessageBusClient(key=key,
                                password=password,
                                port=port,
                                host=host,
                                useragent="VoiceSatelliteV0.3.0",
-                               self_signed=selfsigned)
+                               self_signed=selfsigned,
+                               identity=identity)
     bus.connect(site_id=siteid)
 
     # create Audio Output interface (TTS/Music)
     audio = PlaybackService(bus=bus, validate_source=False)
     audio.daemon = True
     audio.start()
+
+    # ovos-gui for the display, when the gui extra is installed and enabled
+    gui = start_gui_host(bus, Configuration().get("gui", {}))
 
     # STT listener thread
     service = VoiceClient(bus=bus)
@@ -94,12 +104,20 @@ def connect(host, key, password, port, selfsigned, siteid):
         print("PHAL is not available")
         phal = None
 
+    # Configuration.bus is process-global and the last bind wins. Bind the
+    # configuration sync to the internal bus again after every service has
+    # started, so a service that bound it to the HiveMind client cannot send
+    # configuration.patch to the hub.
+    _keep_configuration_sync_local(bus)
+
     wait_for_exit_signal()
 
     service.stop()
     audio.shutdown()
     if phal:
         phal.shutdown()
+    if gui:
+        gui.shutdown()
 
 
 if __name__ == '__main__':
