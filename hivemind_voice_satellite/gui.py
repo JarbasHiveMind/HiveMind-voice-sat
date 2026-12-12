@@ -47,8 +47,16 @@ class SatelliteGUIBus:
         return message
 
     def emit(self, message: Message):
-        # HiveMessageBusClient.emit also emits on the internal bus
-        self.hive.emit(self._with_session(message, DISPLAY_SESSION, self.hive.session_id))
+        message = self._with_session(message, DISPLAY_SESSION, self.hive.session_id)
+        if self.hive.connected_event.is_set():
+            try:
+                # HiveMessageBusClient.emit also emits on the internal bus
+                self.hive.emit(message)
+                return
+            except (RuntimeError, ValueError):  # the link dropped before the send
+                pass
+        # the local GUI works while the master is unreachable
+        self.internal.emit(message)
 
     def on(self, msg_type: str, handler: Callable):
         def to_display(message):

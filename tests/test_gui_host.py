@@ -139,3 +139,23 @@ def test_relay_sends_the_legacy_name_of_a_renamed_message():
     pytest.importorskip("tornado")
     from hivemind_voice_satellite.gui_relay import LEGACY_NAMES
     assert LEGACY_NAMES["ovos.listener.record.ended"] == "recognizer_loop:record_end"
+
+
+class DisconnectedHive(FakeHive):
+    """HiveMessageBusClient raises before the local delivery when the link is down."""
+
+    def __init__(self):
+        super().__init__()
+        self.connected_event.clear()
+
+    def emit(self, message):
+        raise RuntimeError("Can not send messages before opening the websocket connection")
+
+
+def test_display_works_while_the_master_is_unreachable():
+    hive = DisconnectedHive()
+    bus = gui.SatelliteGUIBus(hive)
+    local = []
+    hive.internal_bus.on("mycroft.gui_service.is_alive.response", local.append)
+    bus.emit(Message("mycroft.gui_service.is_alive.response", {"status": True}))
+    assert len(local) == 1

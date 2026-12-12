@@ -57,7 +57,7 @@ Start the GUI client after the satellite.
 4. The host gives the message to `NamespaceManager` in the session `default`. The Qt5 client sends no session, so its adapter session is `default`.
 5. `NamespaceManager` calls the hooks of the adapters, and the adapters update the GUI clients.
 
-Each message that ovos-gui, an adapter or a GUI client emits on the satellite goes to the master too, in the session of the satellite. Examples are a page event such as `ovos-skill-weather.openvoiceos.refresh`, `gui.interaction`, and a shell action such as `mycroft.stop`. The satellite does not filter these messages: the message type ACL of the master decides which ones it accepts.
+Each message that ovos-gui, an adapter or a GUI client emits on the satellite goes to the master too, in the session of the satellite. Examples are a page event such as `ovos-skill-weather.openvoiceos.refresh`, `gui.interaction`, and a shell action such as `mycroft.stop`. The satellite does not filter these messages: the message type ACL of the master decides which ones it accepts. For each message that the ACL refuses, the master writes one log line and sends `hive.policy.denied` back to the satellite. When the satellite has no connection to the master, the messages stay on the satellite, so the display continues to work.
 
 ## Core bus endpoint
 
