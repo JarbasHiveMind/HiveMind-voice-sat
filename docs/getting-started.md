@@ -10,7 +10,7 @@
 
 **Software**
 
-- Python 3.10 or later.
+- Python 3.11 or later.
 - A running [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core) instance (the "hive") reachable from this device.
 
 ---

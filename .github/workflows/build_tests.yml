@@ -9,7 +9,7 @@ jobs:
   build:
     uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
     with:
-      python_versions: '["3.10", "3.11", "3.12", "3.13"]'
+      python_versions: '["3.11", "3.12", "3.13"]'
       # Network-free tests across the full matrix: all of tests/, less
       # tests/e2e. The HiveMind-side e2e (tests/e2e/) boots a real
       # hivemind-core hub via hivescope and runs in a dedicated job
