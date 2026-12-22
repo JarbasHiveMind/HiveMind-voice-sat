@@ -61,7 +61,7 @@ def connect(host, key, password, port, selfsigned, siteid):
 
     if not key or not password or not host:
         raise RuntimeError("NodeIdentity not set, please pass key/password/host or "
-                           "call 'hivemind-client set-identity'")
+                           "call 'hivemind-client --app voice-sat set-identity'")
 
     if not host.startswith("ws://") and not host.startswith("wss://"):
         host = "ws://" + host
