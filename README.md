@@ -1,142 +1,66 @@
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/JarbasHiveMind/HiveMind-voice-sat)
-
 # HiveMind Voice Satellite
 
-HiveMind Voice Satellite is a full-stack OVOS voice satellite. Microphone capture, VAD, wakeword detection, STT, and TTS all run on this device. The satellite transcribes speech locally and sends only the resulting text utterance to the hive. Responses arrive as text and the satellite speaks them locally. This satellite needs the most compute of the satellite family. It puts the least load on the server and works fully offline once set up.
+<!-- agent-hint
+covers: what HiveMind-voice-sat is, how to install it and connect it to hivemind-core
+source: hivemind_voice_satellite/__main__.py, hivemind_voice_satellite/service.py, pyproject.toml
+generated: no
+verify: grep -q 'hivemind-client --app voice-sat set-identity' README.md && grep -q 'app_name="voice-sat"' hivemind_voice_satellite/__main__.py
+see: docs/index.md
+-->
 
-## Satellite spectrum
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/JarbasHiveMind/HiveMind-voice-sat)
 
-| Satellite | Mic | VAD | Wakeword | STT | TTS | What crosses the wire |
-|-----------|:---:|:---:|:--------:|:---:|:---:|-----------------------|
-| [HiveMind-cli](https://github.com/JarbasHiveMind/HiveMind-cli) | n/a | n/a | n/a | n/a | n/a | text in / text out |
-| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | local | local | n/a | **remote** | **remote** | raw audio stream |
-| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | local | local | local | **remote** | **remote** | audio after wakeword |
-| **HiveMind-voice-sat** ← you are here | local | local | local | **local** | **local** | text utterances only |
+`HiveMind-voice-sat` is a voice satellite that runs the OpenVoiceOS listener and audio service on the device. It detects
+speech and the wake word, does speech-to-text (STT) and text-to-speech (TTS), and exchanges text with a
+[HiveMind](https://github.com/JarbasHiveMind/HiveMind-core) server. The server runs the intent.
 
-Use voice-sat when the device has CPU/GPU to spare, bandwidth is limited, or audio privacy matters.
+| Satellite | VAD | Wake word | STT | TTS |
+| :--- | :--- | :--- | :--- | :--- |
+| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | satellite | server | server | server |
+| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | satellite | satellite | server | server |
+| **HiveMind-voice-sat** | satellite | satellite | satellite | satellite |
+
+"Satellite" means that the plugin runs in the satellite program. A plugin can call a remote service. The default STT and
+TTS plugins of voice-sat call public OpenVoiceOS servers.
+
+With offline STT and TTS plugins, no audio leaves the device. See [Configuration](docs/configuration.md).
 
 ## Install
 
-```bash
-pip install --pre HiveMind-voice-sat
-# Linux: ALSA or SoundDevice microphone support
-pip install --pre "HiveMind-voice-sat[linux]"
-# macOS
-pip install --pre "HiveMind-voice-sat[mac]"
-```
-
-HiveMind-voice-sat is published as pre-releases, so pass `--pre`. Without it, pip
-installs the last stable release, 2.0.1, with an older OVOS listener and audio stack
-(ovos-dinkum-listener 0.5.0, ovos-audio 1.2.0) that does not match these docs. With
-uv, the same install is `uv pip install --prerelease=allow HiveMind-voice-sat`.
-
-## 60-second quickstart
-
-**1. Add a client on the hive** (run this on the server):
+Python 3.11 or later is necessary. The extra selects the microphone plugin: `linux` (ALSA) or `mac` (SoundDevice).
 
 ```bash
-hivemind-core add-client --name my-voice-sat
-# outputs: Access Key and Password, copy them
+uv pip install --prerelease=allow "HiveMind-voice-sat[linux]"
 ```
 
-**2. Run the satellite** (on this device):
+## Quickstart
+
+On the server, which needs only `hivemind-core`:
 
 ```bash
-hivemind-voice-sat --host <hive-host> --key <access-key> --password <password>
+hivemind-core add-client --name my-voice-sat \
+    --allow ovos.utterance.handle --allow recognizer_loop:utterance
+hivemind-core listen
 ```
 
-Say your wakeword. The satellite transcribes locally and sends the utterance to the hive.
-
-## Minimal configuration
-
-The satellite reads `~/.config/mycroft/mycroft.conf` (standard OVOS config).
-Override STT, TTS, VAD, and wakeword plugins there:
-
-```json
-{
-  "listener": {
-    "VAD": {
-      "module": "ovos-vad-plugin-silero"
-    },
-    "wake_word": "hey_mycroft",
-    "hey_mycroft": {
-      "module": "ovos-ww-plugin-vosk"
-    }
-  },
-  "stt": {
-    "module": "ovos-stt-plugin-server",
-    "ovos-stt-plugin-server": { "url": "https://stt.openvoiceos.org/stt" }
-  },
-  "tts": {
-    "module": "ovos-tts-plugin-server",
-    "ovos-tts-plugin-server": { "host": "https://tts.openvoiceos.org" }
-  }
-}
-```
-
-All plugin slots are swappable via [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager). See [docs/configuration.md](docs/configuration.md) for the full reference.
-
-## CLI reference
-
-```
-Usage: hivemind-voice-sat [OPTIONS]
-  connect to HiveMind
-Options:
-  --host TEXT       hivemind host (ws:// or wss://)
-  --key TEXT        Access Key
-  --password TEXT   Password for key derivation
-  --port INTEGER    HiveMind port number (default 5678)
-  --selfsigned      accept self-signed certificates
-  --siteid TEXT     location identifier for message.context
-  --help            Show this message and exit.
-```
-
-## GUI
-
-The satellite can show the GUI of the skills on its own display. Install the `gui` extra and a GUI adapter, then set `gui.satellite.enabled` to `true` in `mycroft.conf`:
+On the satellite, with the access key and password that `add-client` printed:
 
 ```bash
-uv pip install "HiveMind-voice-sat[gui]" ovos-legacy-mycroft-gui-plugin
+hivemind-client --app voice-sat set-identity --key <access_key> --password <password> --host <server_address>
+hivemind-voice-sat
 ```
-
-Refer to [docs/gui.md](docs/gui.md).
 
 ## Documentation
 
-Full zero-to-hero docs live in **[docs/](docs/index.md)**:
-
-- [Overview & architecture spectrum](docs/index.md)
-- [Getting started](docs/getting-started.md)
-- [Configuration reference](docs/configuration.md)
-- [Architecture (advanced)](docs/architecture.md)
-- [GUI host](docs/gui.md)
-- [Deployment (systemd / Raspberry Pi)](docs/deployment.md)
-- [Troubleshooting](docs/troubleshooting.md)
-- [Testing & development](docs/testing.md)
-
-## Development
-
-```bash
-git clone https://github.com/JarbasHiveMind/HiveMind-voice-sat
-cd HiveMind-voice-sat
-pip install -e ".[test]"   # lightweight smoke deps
-pytest tests/test_smoke.py
-pip install -e ".[e2e]"    # full hivemind-core + 2.x stack for end-to-end
-pytest tests/e2e/
-```
-
-`pyproject.toml` is the single packaging source of truth. The dependency stack
-now runs on `ovos-bus-client` **2.x** (see [docs/architecture.md](docs/architecture.md)).
-Prerelease dependencies are pinned as minimum versions, so `pip` resolves them without `--pre`.
-
-## Related
-
-| Project | Role |
-|---------|------|
-| [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core) | The hive, install it on the server |
-| [HiveMind-cli](https://github.com/JarbasHiveMind/HiveMind-cli) | Text-only client |
-| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | Thinnest audio satellite |
-| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | Mid-weight: local wakeword, remote STT/TTS |
+| Page | Content |
+| :--- | :--- |
+| [Getting started](docs/getting-started.md) | From an empty machine to a connected satellite |
+| [Configuration](docs/configuration.md) | Command options, identity file, plugins, offline setup |
+| [Architecture](docs/architecture.md) | What runs on the device and what goes over the network |
+| [GUI host](docs/gui.md) | Show the GUI of the skills on the satellite |
+| [Deployment](docs/deployment.md) | systemd service and Raspberry Pi notes |
+| [Troubleshooting](docs/troubleshooting.md) | Error messages and their repairs |
+| [Testing](docs/testing.md) | Tests and CI |
 
 ## License
 
