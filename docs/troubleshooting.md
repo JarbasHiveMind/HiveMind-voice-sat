@@ -25,6 +25,15 @@ The password is not the password of this client on the server. The satellite tri
 correct password with `set-identity`. After 5 failures in 60 seconds, the server refuses more attempts from that
 access key until the period ends.
 
+## `client Noise static key contradicts the pinned key`
+
+The server pins the key of the first device that uses an access key. A different device, or a device with a new home
+directory, gets this message. Add a new client for it, or clear the pin on the server:
+
+```bash
+hivemind-core reset-noise-pin <node_id>
+```
+
 ## The server key changed
 
 The satellite pins the server key at the first connection. After a new installation of the server, run:
