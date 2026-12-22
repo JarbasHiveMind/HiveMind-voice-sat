@@ -70,7 +70,7 @@ The `[e2e]` extra is a hard requirement, so the tests always run.
 
 | Workflow | Job |
 |----------|-----|
-| `build_tests.yml` | smoke (`tests/test_smoke.py`, `[test]`) across Python 3.10–3.13 |
+| `build_tests.yml` | smoke (`tests/test_smoke.py`, `[test]`) across Python 3.11–3.13 |
 | `e2e_tests.yml` | e2e (`tests/e2e/`, `[e2e]`) on Python 3.11 |
 | `coverage.yml` | full suite under coverage (`[e2e]`) |
 | `lint.yml`, `pip_audit.yml`, `license_tests.yml`, `repo-health.yml` | static / supply-chain / health gates |

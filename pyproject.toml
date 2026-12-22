@@ -8,7 +8,7 @@ description = "HiveMind Voice Satellite — full on-device OVOS voice stack (STT
 readme = "README.md"
 authors = [{ name = "jarbasAI", email = "jarbasai@mailfence.com" }]
 license = { text = "Apache-2.0" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dynamic = ["version"]
 dependencies = [
     # bus-client 2.x stack. ovos-audio>=1.2.3 and ovos-dinkum-listener>=0.7.2
