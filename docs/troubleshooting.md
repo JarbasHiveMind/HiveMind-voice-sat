@@ -62,6 +62,26 @@ The configuration names a wake word plugin that is not installed. When the log t
 fallback works. See [Configuration](configuration.md). The Vosk plugin downloads its model on the first start, so give
 the device network access for that start.
 
+## `TypeError: 'NoneType' object is not callable` at start
+
+No microphone plugin is installed. Install the `linux` or `mac` extra.
+
+## A device with no audio hardware
+
+`ovos-microphone-plugin-files` reads WAV files in place of a microphone. Install it, make the folder
+`~/file_microphone` before you start the satellite, and select the plugin:
+
+```bash
+uv pip install --prerelease=allow ovos-microphone-plugin-files
+mkdir -p ~/file_microphone
+```
+
+```json
+{"listener": {"microphone": {"module": "ovos-microphone-plugin-files"}}}
+```
+
+The plugin reads each file that you put in the folder, and then deletes it.
+
 ## No wake word, no reaction
 
 1. Say the wake word of `listener.wake_word`. The default is "hey mycroft".
