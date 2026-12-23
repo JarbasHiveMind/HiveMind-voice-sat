@@ -32,7 +32,7 @@ dependencies = [
     "ovos-stt-plugin-server",
     "ovos-tts-plugin-server",
     "ovos-ww-plugin-vosk",
-    "hivemind-ggwave",
+    "hivemind-ggwave>=0.0.4a1",
     "click",
 ]
 
