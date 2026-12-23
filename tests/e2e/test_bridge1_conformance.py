@@ -286,10 +286,6 @@ def test_fifo_order_direct():
         b.stop_all()
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="relay FIFO: depends on relay chain being fully wired (chain_topology)",
-)
 def test_fifo_order_relay_chain():
     """Sequential utterances through a relay chain arrive in order at root.
 

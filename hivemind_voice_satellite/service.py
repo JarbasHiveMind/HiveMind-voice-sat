@@ -84,6 +84,52 @@ def _denied_sound_uri() -> str:
     return path if os.path.isfile(path) else DENIED_SOUND
 
 
+def _guard_link(bus: HiveMessageBusClient):
+    """Drop messages for the server while the link is down.
+
+    The listener calls ``bus.emit()`` from its own thread, where an error
+    stops it and a wait of 10 s for a handshake delays the microphone. Local
+    handlers still get a dropped message. A lost question plays the error
+    sound. Protocol messages pass: they make the session.
+    """
+    send = bus.emit
+    down = False
+
+    def emit(message, *args, **kwargs):
+        nonlocal down
+        if not isinstance(message, Message):
+            return send(message, *args, **kwargs)
+        if bus.handshake_event.is_set():
+            try:
+                send(message, *args, **kwargs)
+                down = False
+                return
+            except OSError:
+                # a socket that drops under the send, or no session. The
+                # event can still be set at this moment
+                pass
+            except (RuntimeError, ValueError):
+                if bus.handshake_event.is_set():
+                    raise
+        else:
+            bus.internal_bus.emit(message)
+        if not down:
+            LOG.warning("no link to HiveMind: messages are dropped until it is back")
+            down = True
+        if message.msg_type in USER_FACING_TYPES:
+            bus.internal_bus.emit(Message("mycroft.audio.play_sound",
+                                          {"uri": _denied_sound_uri()}))
+
+    bus.emit = emit
+
+
+def _exit_when_refused(bus: HiveMessageBusClient, on_refused):
+    """A server that refuses the client for good leaves it deaf: end then."""
+    bus.emitter.on("auth_rejected", on_refused)
+    if bus.stopping:
+        on_refused("the client is stopped")
+
+
 class VoiceClient(OVOSDinkumVoiceService):
     """HiveMind Voice Satellite, but bus is replaced with hivemind connection"""
 
@@ -91,6 +137,8 @@ class VoiceClient(OVOSDinkumVoiceService):
                  on_stopping=on_stopping, on_alive=on_alive,
                  on_started=on_started, watchdog=lambda: None, mic=None, **kwargs):
         _keep_configuration_sync_local(bus)
+        _guard_link(bus)
+        _exit_when_refused(bus, on_error)
         setup_locale()  # read mycroft.conf for default lang/timezone in all modules (eg, lingua_franca)
         # **kwargs is forwarded to OVOSDinkumVoiceService so callers may inject
         # stt / vad / hotwords (e.g. tests passing in-process fakes).

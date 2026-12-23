@@ -41,3 +41,15 @@ def test_the_satellite_asks_for_its_own_identity_and_hands_it_to_the_client():
     assert isinstance(result.exception, _Stop), result.output
     assert client.call_args.kwargs.get("identity") is identity, (
         "the client was built without the application's identity")
+
+
+def test_the_missing_identity_error_names_the_working_set_identity(tmp_path, monkeypatch):
+    """`hivemind-client set-identity` without `--app` refuses to write the
+    shared identity on a new device."""
+    from hivemind_voice_satellite import __main__ as entry
+    from click.testing import CliRunner
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    with patch.object(entry, "GGWaveSlave", side_effect=RuntimeError("no ggwave-rx")):
+        result = CliRunner().invoke(entry.connect, [])
+    assert isinstance(result.exception, RuntimeError)
+    assert "'hivemind-client --app voice-sat set-identity'" in str(result.exception)
