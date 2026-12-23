@@ -95,6 +95,8 @@ hivemind-voice-sat   # reads ~/.config/hivemind/_identity.json
 
 If neither credentials nor an identity file are present, the satellite falls back to GGWave. It listens for an audio-encoded identity broadcast from the hive (see `hivemind-ggwave`).
 
+This pairing needs the `ggwave-rx` and `ggwave-cli` programs from [ggwave](https://github.com/ggerganov/ggwave). Install them in the `PATH` of the satellite or in `~/.local/bin`. If one is missing, the log shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with `NodeIdentity not set`.
+
 ---
 
 ## Verify it works

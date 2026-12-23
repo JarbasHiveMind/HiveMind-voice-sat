@@ -2,15 +2,12 @@
 import tomllib
 from pathlib import Path
 
-import pytest
 from packaging.requirements import Requirement
 
 # without ggwave-cli, these send the access key to a public web service
 LEAKING = ["0.0.1", "0.0.4a1", "0.0.5a1", "0.0.5a2"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="HiveMind-voice-sat#113")
 def test_no_ggwave_release_that_leaks_the_pairing_is_accepted():
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     project = tomllib.loads(pyproject.read_text())["project"]
