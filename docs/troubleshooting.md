@@ -79,7 +79,8 @@ sure that the server runs and that the network is up.
 
 ## A command gets no answer and no error
 
-The server has a message bus and no skill that answers. Start OpenVoiceOS with its skills on the server machine.
+The server has a message bus and no OpenVoiceOS behind it. Start OpenVoiceOS with its skills on the server machine.
+When OpenVoiceOS runs and no skill or fallback skill matches the command, the satellite plays an error sound.
 
 ## `ImportError: Wake Word ... failed to load`
 

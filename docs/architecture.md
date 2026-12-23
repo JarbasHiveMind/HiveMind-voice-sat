@@ -14,7 +14,7 @@ This page tells which services run in the process and what goes between the sate
 flowchart LR
     M[Microphone] --> V[VAD] --> W[Wake word] --> S[STT]
     S -- ovos.utterance.handle --> H[hivemind-core]
-    H -- speak --> T[TTS] --> P[Speaker]
+    H -- ovos.utterance.speak --> T[TTS] --> P[Speaker]
 ```
 
 ## Services
@@ -26,13 +26,13 @@ flowchart LR
 | `GUIHost` (`gui.py`) | Optional display, see [GUI host](gui.md) |
 | `PHAL` | Optional hardware plugins, when `ovos-PHAL` is installed |
 
-`VoiceClient` passes `validate_source=False`, so the services accept messages that come from the server.
+The listener and the audio service run with `validate_source=False`, so they accept messages that come from the server.
 A `configuration.patch` from the satellite does not leave the device.
 
 ## Messages
 
-The command goes out as a `HiveMessage` of type `bus` with `ovos.utterance.handle`. The answer comes back as a `speak`
-message, and `ovos-audio` does TTS.
+The command goes out as a `HiveMessage` of type `bus` with `ovos.utterance.handle`. The answer comes back as
+`ovos.utterance.speak`, with a copy under the legacy name `speak`, and `ovos-audio` does TTS.
 
 The listener and audio services use the HiveMind connection as their bus. Thus their local events also go to the server,
 for example `recognizer_loop:wakeword` and `mycroft.volume.get`. The server refuses the types that the client entry does

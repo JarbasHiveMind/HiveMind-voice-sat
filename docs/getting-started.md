@@ -25,7 +25,8 @@ The server needs no audio plugin, because the satellite sends text.
 `hivemind-core` sends the text to an OpenVoiceOS message bus at `127.0.0.1:8181`. To get answers, run the message bus
 and [OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) with its skills on the server machine. The satellite
 connects without them. While no message bus answers, the server refuses each command and the satellite plays an error
-sound. With a message bus and no skills, a command gets silence.
+sound. With a message bus and no OpenVoiceOS, a command gets silence. When OpenVoiceOS runs and no skill or fallback
+skill matches the command, the satellite plays an error sound.
 
 ## 2. Add a client
 
@@ -54,8 +55,7 @@ Allowed Message Types: ovos.utterance.handle, recognizer_loop:utterance
 hivemind-core listen
 ```
 
-The server listens on port 5678. The log shows `ws listener started`. The log can also report that the transport
-`hivemind-http-plugin` is not installed. The WebSocket transport starts without it.
+The server listens on port 5678. The log shows `ws listener started`.
 
 ## 4. Install the satellite
 
@@ -95,8 +95,8 @@ identity saved: /home/<user>/.config/hivemind/voice-sat/_identity.json
 hivemind-voice-sat
 ```
 
-A good start has these lines in the log. The second line is for the Vosk fallback. The first start downloads a wake
-word model, so the device needs network access.
+A good first start has these lines in the log. A later start shows `pattern=KKpsk0` in the first line. The second line
+is for the Vosk fallback. The first start downloads a wake word model, so the device needs network access.
 
 ```text
 protocol v3 Noise session established (pattern=XXpsk2)

@@ -24,12 +24,12 @@ The satellite can show the GUI of the skills on its own display. The skills run 
 ## Install
 
 ```bash
-uv pip install --prerelease=allow "HiveMind-voice-sat[gui]"
+uv pip install --prerelease=allow "HiveMind-voice-sat[gui,mac]"
 ```
 
 The `gui` extra installs ovos-gui. A display also needs one or more GUI adapter plugins. The [ovos-legacy-mycroft-gui-plugin](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) adapter serves ovos-shell and mycroft-gui. That adapter is not on PyPI, so the command above does not install it. With no adapter, the host starts and no client shows the pages.
 
-The `gui` extra needs `ovos-plugin-manager` 3.2.5a2 or later. Some plugins accept only versions below 3.0: the ALSA microphone plugin from release 0.1.0, and the newest releases of `ovos-stt-plugin-fasterwhisper` and `ovos-tts-plugin-piper`. Do not install the `linux` extra with the `gui` extra. For a microphone, use the `mac` extra, which installs the SoundDevice plugin. On Linux, that plugin also needs the PortAudio library (`libportaudio2` on Debian).
+The `gui` extra needs `ovos-plugin-manager` 3.2.5a2 or later. Some plugins accept only versions below 3.0: the ALSA microphone plugin from release 0.1.0, and the newest releases of `ovos-stt-plugin-fasterwhisper` and `ovos-tts-plugin-piper`. Do not install the `linux` extra with the `gui` extra. The `mac` extra in the command installs the SoundDevice microphone plugin. On Linux, that plugin also needs the PortAudio library (`libportaudio2` on Debian).
 
 ## Configuration
 

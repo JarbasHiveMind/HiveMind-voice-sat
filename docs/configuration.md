@@ -54,8 +54,8 @@ The satellite reads `~/.config/mycroft/mycroft.conf`. The listener is
 ## Wake word
 
 The default entry `hotwords.hey_mycroft` names `ovos-ww-plugin-precise-onnx`. The satellite package installs
-`ovos-ww-plugin-vosk` and not that plugin. Each entry of the OpenVoiceOS default configuration names a fallback, and
-the chain for `hey_mycroft` ends at `hey_mycroft_vosk`. To use the default model, install the plugin:
+`ovos-ww-plugin-vosk` and not that plugin. An entry can name a fallback in `fallback_ww`. In the OpenVoiceOS default
+configuration, the chain for `hey_mycroft` ends at `hey_mycroft_vosk`. To use the default model, install the plugin:
 
 ```bash
 uv pip install --prerelease=allow ovos-ww-plugin-precise-onnx
