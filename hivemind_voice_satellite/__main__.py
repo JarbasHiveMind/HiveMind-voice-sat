@@ -41,7 +41,9 @@ def connect(host, key, password, port, selfsigned, siteid):
 
             def handle_complete(message):
                 nonlocal identity, password, key, host, ready
-                identity.reload()
+                # this application has no file of its own, so reload() raises;
+                # a new identity reads the shared file that pairing saved
+                identity = NodeIdentity(app_name="voice-sat")
                 password = identity.password
                 host = identity.default_master
                 key = identity.access_key
