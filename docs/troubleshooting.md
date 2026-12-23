@@ -60,7 +60,7 @@ address in `--host` or in the identity file.
 
 ## `denied 'ovos.utterance.handle'` and an error sound
 
-The warning ends with a code.
+The warning gives a code in parentheses, then a reason.
 
 With `code=acl_disallowed_type`, the client entry does not permit the command. On the server:
 
@@ -79,8 +79,10 @@ sure that the server runs and that the network is up.
 
 ## A command gets no answer and no error
 
-The server has a message bus and no OpenVoiceOS behind it. Start OpenVoiceOS with its skills on the server machine.
-When OpenVoiceOS runs and no skill or fallback skill matches the command, the satellite plays an error sound.
+The server can have a message bus and no OpenVoiceOS behind it. Start OpenVoiceOS with its skills on the server
+machine. When OpenVoiceOS runs and no skill or fallback skill matches the command, the satellite plays an error sound.
+
+The error sound is an MP3 file. When the log shows `Can't find player for`, install `mpg123` on the satellite.
 
 ## `ImportError: Wake Word ... failed to load`
 
@@ -91,9 +93,9 @@ downloads its model on the first start, so give the device network access for th
 
 ## `TypeError: 'NoneType' object is not callable` at start
 
-The satellite cannot load a microphone plugin. When the log also shows `Microphone fallback chain exhausted`, install
-the `linux` or `mac` extra. With the SoundDevice plugin only, the log shows this error for the ALSA plugin first. The
-satellite then loads the SoundDevice plugin and runs.
+The satellite cannot load a microphone plugin. When the satellite stops with this error, install the `linux` or `mac`
+extra. With the SoundDevice plugin only, the log shows this error for the ALSA plugin first. The satellite then loads
+the SoundDevice plugin and runs.
 
 ## A device with no audio hardware
 

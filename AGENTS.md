@@ -31,6 +31,7 @@ pytest tests/
 - A listener failure ends the process (`tests/test_exit_on_unrecoverable.py`).
 - A link outage does not stop the listener. A refused client ends the process (`tests/test_link_outage.py`).
 - Do not add audio streaming to the server. Use HiveMind-voice-relay or hivemind-mic-satellite for that.
-- Floor pins only, all metadata in `pyproject.toml`, no lockfile, no install from git.
+- Pin a floor (`>=`), with an upper bound only at a major version. Keep all metadata in `pyproject.toml`. Use no
+  lockfile and no install from git.
 - Do not edit `version.py` or `CHANGELOG.md`.
 - Branch from `dev` and open a draft PR into `dev`.

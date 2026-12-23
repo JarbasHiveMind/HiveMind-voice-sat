@@ -96,6 +96,8 @@ plugins:
 uv pip install --prerelease=allow ovos-stt-plugin-fasterwhisper ovos-tts-plugin-piper
 ```
 
+The Piper plugin also needs the program `espeak-ng`. On Debian and Raspberry Pi OS, install the package `espeak-ng`.
+
 ```json
 {
   "stt": {
