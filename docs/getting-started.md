@@ -72,7 +72,7 @@ that model, run `uv pip install --prerelease=allow ovos-ww-plugin-precise-onnx`.
 fallback, see [Configuration](configuration.md#wake-word).
 
 On macOS, use the `mac` extra. The ALSA plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install
-`build-essential` and `libasound2-dev` first.
+`build-essential`, `python3-dev` and `libasound2-dev` first.
 
 ## 5. Store the identity
 
@@ -96,11 +96,13 @@ hivemind-voice-sat
 ```
 
 A good first start has these lines in the log. A later start shows `pattern=KKpsk0` in the first line. The second line
-is for the Vosk fallback. The first start downloads a wake word model, so the device needs network access.
+is for the Vosk fallback. The third line shows that the wake word loaded. The first start downloads a wake word model, so
+the device needs network access.
 
 ```text
 protocol v3 Noise session established (pattern=XXpsk2)
 Loaded the Wake Word hey_mycroft_vosk with module ovos-ww-plugin-vosk
+Loading hotword: hey_mycroft with engine: <engine>
 HiveMind Voice Satellite is ready.
 ```
 

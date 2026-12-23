@@ -84,9 +84,10 @@ When OpenVoiceOS runs and no skill or fallback skill matches the command, the sa
 
 ## `ImportError: Wake Word ... failed to load`
 
-The configuration names a wake word plugin that is not installed. When the log then shows `Loaded the Wake Word`, the
-fallback works. See [Configuration](configuration.md#wake-word). The Vosk plugin downloads its model on the first start,
-so give the device network access for that start.
+The configuration names a wake word plugin that is not installed. When the log then shows
+`Loading hotword: hey_mycroft with engine:`, the fallback works. When it shows `Failed to load hotword: hey_mycroft`
+with no such line after it, no wake word is active. See [Configuration](configuration.md#wake-word). The Vosk plugin
+downloads its model on the first start, so give the device network access for that start.
 
 ## `TypeError: 'NoneType' object is not callable` at start
 

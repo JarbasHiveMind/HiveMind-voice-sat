@@ -12,7 +12,8 @@ This page lists the settings of the satellite.
 
 ## Command options
 
-Each option is optional. Without it, the satellite reads the value from the identity file.
+Each option is optional. Without it, the satellite reads the value from the identity file. The identity file does not
+store `--selfsigned`, so give that option on each start.
 
 | Option | Default | Effect |
 | :--- | :--- | :--- |
@@ -33,9 +34,10 @@ file, `~/.config/hivemind/_identity.json`.
 
 With no password, the satellite starts [hivemind-ggwave](https://github.com/JarbasHiveMind/hivemind-ggwave) and waits
 for an identity sent as sound. This needs the programs `ggwave-rx` and `ggwave-cli` from
-[ggwave](https://github.com/ggerganov/ggwave). `hivemind-core` does not start the pairing. You run a pairing script of
-hivemind-ggwave on the server. The satellite saves the identity to the shared file. A client that the pairing adds has
-no permissions, so run `allow-msg` for it on the server.
+[ggwave](https://github.com/ggerganov/ggwave). `hivemind-core` does not start the pairing. To pair, save the script from the
+[hivemind-ggwave README](https://github.com/JarbasHiveMind/hivemind-ggwave#quickstart) on the server and run it. The
+satellite saves the identity to the shared file. A client that the pairing adds has no permissions, so run `allow-msg`
+for it on the server.
 
 ## OpenVoiceOS configuration
 

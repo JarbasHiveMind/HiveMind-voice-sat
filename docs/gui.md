@@ -24,10 +24,12 @@ The satellite can show the GUI of the skills on its own display. The skills run 
 ## Install
 
 ```bash
-uv pip install --prerelease=allow "HiveMind-voice-sat[gui,mac]"
+uv pip install --prerelease=allow "HiveMind-voice-sat[gui,mac]" tornado
 ```
 
-The `gui` extra installs ovos-gui. A display also needs one or more GUI adapter plugins. The [ovos-legacy-mycroft-gui-plugin](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) adapter serves ovos-shell and mycroft-gui. That adapter is not on PyPI, so the command above does not install it. With no adapter, the host starts and no client shows the pages.
+The `gui` extra installs ovos-gui. The core bus endpoint also needs `tornado`. The extra does not name it, so the command does. Without `tornado`, the log shows `GUI host is enabled but the 'gui' extra is not installed` and the host does not start.
+
+A display also needs one or more GUI adapter plugins. The [ovos-legacy-mycroft-gui-plugin](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) adapter serves ovos-shell and mycroft-gui. That adapter is not on PyPI, so the command above does not install it. With no adapter, the host starts and no client shows the pages.
 
 The `gui` extra needs `ovos-plugin-manager` 3.2.5a2 or later. Some plugins accept only versions below 3.0: the ALSA microphone plugin from release 0.1.0, and the newest releases of `ovos-stt-plugin-fasterwhisper` and `ovos-tts-plugin-piper`. Do not install the `linux` extra with the `gui` extra. The `mac` extra in the command installs the SoundDevice microphone plugin. On Linux, that plugin also needs the PortAudio library (`libportaudio2` on Debian).
 
@@ -67,7 +69,7 @@ The `default_qt_version` key of the legacy adapter gives the Qt version for a cl
 4. The host gives the message to `NamespaceManager` in the session `default`. The Qt5 client sends no session, so its adapter session is `default`.
 5. `NamespaceManager` calls the hooks of the adapters, and the adapters update the GUI clients.
 
-Each message that ovos-gui, an adapter or a GUI client emits on the satellite goes to the server too, in the session of the satellite. Examples are a page event such as `ovos-skill-weather.openvoiceos.refresh`, `gui.interaction`, and a shell action such as `mycroft.stop`. The satellite does not filter these messages: the message type ACL of the server decides which ones it accepts. For each message that the ACL refuses, the server writes one log line and sends `hive.policy.denied` back to the satellite. When the satellite has no connection to the server, the messages stay on the satellite, so the display continues to work.
+Each message that ovos-gui, an adapter or a GUI client emits on the satellite goes to the server too, in the session of the satellite. Examples are a page event such as `ovos-skill-alerts.openvoiceos.ovos.alerts.cancel_timer`, `gui.interaction`, and a shell action such as `mycroft.stop`. The satellite does not filter these messages: the message type ACL of the server decides which ones it accepts. For each message that the ACL refuses, the server writes one log line and sends `hive.policy.denied` back to the satellite. When the satellite has no connection to the server, the messages stay on the satellite, so the display continues to work.
 
 ## Core bus endpoint
 
@@ -89,7 +91,7 @@ The satellite sends every GUI message to the server. Allow the ones that the ser
 
 ```bash
 hivemind-core allow-msg gui.interaction ovos.common_play.search ovos.common_play.play_search ovos.common_play.skills.get 1
-hivemind-core allow-msg ovos-skill-weather.openvoiceos.refresh 1
+hivemind-core allow-msg ovos-skill-alerts.openvoiceos.ovos.alerts.cancel_timer 1
 ```
 
 The ACL compares the full message type. Add each page event that a skill uses. When the server refuses a message, the satellite logs a warning with the message type and the code.
