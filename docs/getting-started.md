@@ -93,9 +93,11 @@ hivemind-client set-identity \
 hivemind-voice-sat   # reads ~/.config/hivemind/_identity.json
 ```
 
-If neither credentials nor an identity file are present, the satellite falls back to GGWave. It listens for an audio-encoded identity broadcast from the hive (see `hivemind-ggwave`).
+If neither credentials nor an identity file are present, the satellite pairs by sound. It hears the pairing password, plays its access key, and hears the address of the server. The [hivemind-ggwave quickstart](https://github.com/JarbasHiveMind/hivemind-ggwave#quickstart) has the steps for the server.
 
-This pairing needs the `ggwave-rx` and `ggwave-cli` programs from [ggwave](https://github.com/ggerganov/ggwave). Install them in the `PATH` of the satellite or in `~/.local/bin`. If one is missing, the log shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with `NodeIdentity not set`.
+This pairing needs two programs on the satellite: `ggwave-rx` hears the sound, and `ggwave-cli` plays it. [Build them from the source of ggwave](https://github.com/ggerganov/ggwave#building), because its Python package does not contain them. Then copy both from `build/bin` to `~/.local/bin`. A different directory must be in the `PATH`.
+
+If one is missing, the output shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with `NodeIdentity not set`. Build and copy the program, or give the credentials as shown above.
 
 ---
 
