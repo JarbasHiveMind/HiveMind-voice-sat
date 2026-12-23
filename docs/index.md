@@ -17,17 +17,19 @@ A voice satellite that does wake word, STT and TTS on the device and sends text 
 | **HiveMind-voice-sat** | satellite | satellite | satellite | satellite |
 
 "Satellite" means that the plugin runs in the satellite program. A plugin can call a remote service. The default STT and
-TTS plugins of voice-sat call public OpenVoiceOS servers.
+TTS plugins of voice-sat call public servers.
 
 ## Quickstart
 
 ```bash
+uv venv && source .venv/bin/activate
 uv pip install --prerelease=allow "HiveMind-voice-sat[linux]"
 hivemind-client --app voice-sat set-identity --key <access_key> --password <password> --host <server_address>
 hivemind-voice-sat
 ```
 
-The server part comes first. Read [Getting started](getting-started.md).
+The server part comes first: a client entry with permissions, and an agent that answers. Read
+[Getting started](getting-started.md).
 
 ## Pages
 

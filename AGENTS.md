@@ -29,6 +29,7 @@ pytest tests/
 - `VoiceClient._connect_to_bus` does nothing on purpose. The HiveMind client is the bus.
 - A configuration patch must not leave the device (`tests/test_launcher_configuration_bind.py`).
 - A listener failure ends the process (`tests/test_exit_on_unrecoverable.py`).
+- A link outage does not stop the listener. A refused client ends the process (`tests/test_link_outage.py`).
 - Do not add audio streaming to the server. Use HiveMind-voice-relay or hivemind-mic-satellite for that.
 - Floor pins only, all metadata in `pyproject.toml`, no lockfile, no install from git.
 - Do not edit `version.py` or `CHANGELOG.md`.

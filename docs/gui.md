@@ -24,10 +24,12 @@ The satellite can show the GUI of the skills on its own display. The skills run 
 ## Install
 
 ```bash
-uv pip install --prerelease=allow "HiveMind-voice-sat[gui]" ovos-legacy-mycroft-gui-plugin
+uv pip install --prerelease=allow "HiveMind-voice-sat[gui]"
 ```
 
-The `gui` extra installs ovos-gui. Install one or more GUI adapters for your display. The `ovos-legacy-mycroft-gui-plugin` adapter serves ovos-shell and mycroft-gui.
+The `gui` extra installs ovos-gui. A display also needs one or more GUI adapter plugins. The [ovos-legacy-mycroft-gui-plugin](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) adapter serves ovos-shell and mycroft-gui. That adapter is not on PyPI, so the command above does not install it. With no adapter, the host starts and no client shows the pages.
+
+The `gui` extra needs `ovos-plugin-manager` 3.2.5a2 or later. Some plugins accept only versions below 3.0: the ALSA microphone plugin from release 0.1.0, and the newest releases of `ovos-stt-plugin-fasterwhisper` and `ovos-tts-plugin-piper`. Do not install the `linux` extra with the `gui` extra. For a microphone, use the `mac` extra, which installs the SoundDevice plugin. On Linux, that plugin also needs the PortAudio library (`libportaudio2` on Debian).
 
 ## Configuration
 
@@ -42,7 +44,7 @@ Set `gui.satellite.enabled` to `true` in `~/.config/mycroft/mycroft.conf`. The h
     },
     "adapters": {
       "ovos-legacy-mycroft-gui": {
-        "homescreen_weather": true
+        "default_qt_version": 6
       }
     }
   }
@@ -52,10 +54,10 @@ Set `gui.satellite.enabled` to `true` in `~/.config/mycroft/mycroft.conf`. The h
 | Key | Default | Meaning |
 | :--- | :--- | :--- |
 | `gui.satellite.enabled` | `false` | Start the GUI host. |
-| `gui.satellite.core_bus_host` | `127.0.0.1` | The address of the core bus endpoint. The port is 8181. When ovos-messagebus runs on the same device, use another loopback address, for example `127.0.0.2`, and connect the GUI client to it. |
+| `gui.satellite.core_bus_host` | `127.0.0.1` | The address of the core bus endpoint. The port is 8181. When ovos-messagebus runs on the same device, use another loopback address, for example `127.0.0.2`, and connect the GUI client to it. When the address is in use, the satellite does not start. |
 | `gui.adapters.<name>` | `{}` | The configuration of the adapter `<name>`. The host gives this section to `OVOSGUIAdapterFactory.create_all`. |
 
-Start the GUI client after the satellite.
+The `default_qt_version` key of the legacy adapter gives the Qt version for a client that sends none.
 
 ## Message flow
 
@@ -83,14 +85,14 @@ The host answers `mycroft.gui_service.is_alive` and `mycroft.skills.is_alive`. W
 
 The server needs no configuration to send GUI messages to the satellite. The message type ACL of hivemind-core applies only to the messages that the satellite sends.
 
-The satellite sends every GUI message to the server. Allow the ones that the server must handle: the page events of the skills that the satellite shows, `gui.interaction`, the OCP search messages and the shell actions that you use. Replace `1` with the node ID of the satellite:
+The satellite sends every GUI message to the server. Allow the ones that the server must handle. These are the page events of the skills that the satellite shows, `gui.interaction`, the OCP search messages and the shell actions that you use. Replace `1` with the node ID of the satellite:
 
 ```bash
 hivemind-core allow-msg gui.interaction ovos.common_play.search ovos.common_play.play_search ovos.common_play.skills.get 1
 hivemind-core allow-msg ovos-skill-weather.openvoiceos.refresh 1
 ```
 
-The ACL compares the full message type. Add each page event that a skill uses. When the server refuses a message, the satellite logs `hive.policy.denied` at the WARNING level.
+The ACL compares the full message type. Add each page event that a skill uses. When the server refuses a message, the satellite logs a warning with the message type and the code.
 
 ## Related
 

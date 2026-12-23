@@ -12,31 +12,42 @@ Find the message that you see.
 
 ## `ggwave-rx not found`, then `RuntimeError: NodeIdentity not set`
 
-The satellite has no identity. The last message names a command without `--app`. That command fails on a new device.
-Use this one:
+The satellite has no password, and the pairing by sound cannot start. The same applies to `ggwave-cli not found`.
+Store the identity:
 
 ```bash
 hivemind-client --app voice-sat set-identity --key <access_key> --password <password> --host <server_address>
 ```
 
+`RuntimeError: NodeIdentity not set` alone means that the access key or the server address is absent.
+
 ## `protocol v3 Noise handshake FAILED`
 
-The password is not the password of this client on the server. The satellite tries again and does not stop. Store the
-correct password with `set-identity`. After 5 failures in 60 seconds, the server refuses more attempts from that
-access key until the period ends.
+The password is not the password of this client on the server. The satellite tries again. By default, after 5 failures
+in 60 seconds, the server refuses more attempts from that access key until the period ends. The satellite then exits
+with `HiveMind refused this identity: too many failed handshakes`. Store the correct password with `set-identity`, and
+start the satellite again.
+
+## `HiveMind refused this identity`
+
+The satellite stops the connection and exits. The text after the colon gives the reason. For a reason about the server
+key or failed handshakes, see the sections on this page. When the reason is about the access key, run
+`hivemind-core list-clients` on the server. Then store the correct key with `set-identity`.
 
 ## `client Noise static key contradicts the pinned key`
 
-The server pins the key of the first device that uses an access key. A different device, or a device with a new home
-directory, gets this message. Add a new client for it, or clear the pin on the server:
+The server pins the key of the first device that uses an access key. The server logs this message when a different
+device, or a device with a new home directory, uses that access key. Add a new client for the device, or clear the pin
+on the server:
 
 ```bash
 hivemind-core reset-noise-pin <node_id>
 ```
 
-## The server key changed
+## `server Noise static key CHANGED`
 
-The satellite pins the server key at the first connection. After a new installation of the server, run:
+The satellite pins the server key at the first connection, and it exits when the key is different. When you did not
+install the server again, another machine can be at that address. After a new installation of the server, run:
 
 ```bash
 hivemind-client --app voice-sat forget-server
@@ -44,27 +55,43 @@ hivemind-client --app voice-sat forget-server
 
 ## `CERTIFICATE_VERIFY_FAILED`
 
-The server has a self-signed certificate. Start the satellite with `--selfsigned`.
+The server has a self-signed certificate. Start the satellite with `--selfsigned`. A TLS server needs a `wss://`
+address in `--host` or in the identity file.
 
-## `HiveMind hub denied 'ovos.utterance.handle'` and an error sound
+## `denied 'ovos.utterance.handle'` and an error sound
 
-The client entry does not permit the command. On the server:
+The warning ends with a code.
+
+With `code=acl_disallowed_type`, the client entry does not permit the command. On the server:
 
 ```bash
 hivemind-core allow-msg ovos.utterance.handle recognizer_loop:utterance <node_id>
 ```
 
+With `code=backend_unavailable`, the server cannot reach its OpenVoiceOS message bus. Start the message bus.
+
 Denials of other types, such as `mycroft.volume.get`, do not stop voice commands.
+
+## `no link to HiveMind: messages are dropped until it is back`
+
+The connection to the server is down. The satellite drops each command, plays the error sound and connects again. Make
+sure that the server runs and that the network is up.
+
+## A command gets no answer and no error
+
+The server has a message bus and no skill that answers. Start OpenVoiceOS with its skills on the server machine.
 
 ## `ImportError: Wake Word ... failed to load`
 
 The configuration names a wake word plugin that is not installed. When the log then shows `Loaded the Wake Word`, the
-fallback works. See [Configuration](configuration.md). The Vosk plugin downloads its model on the first start, so give
-the device network access for that start.
+fallback works. See [Configuration](configuration.md#wake-word). The Vosk plugin downloads its model on the first start,
+so give the device network access for that start.
 
 ## `TypeError: 'NoneType' object is not callable` at start
 
-No microphone plugin is installed. Install the `linux` or `mac` extra.
+The satellite cannot load a microphone plugin. When the log also shows `Microphone fallback chain exhausted`, install
+the `linux` or `mac` extra. With the SoundDevice plugin only, the log shows this error for the ALSA plugin first. The
+satellite then loads the SoundDevice plugin and runs.
 
 ## A device with no audio hardware
 
@@ -80,7 +107,8 @@ mkdir -p ~/file_microphone
 {"listener": {"microphone": {"module": "ovos-microphone-plugin-files"}}}
 ```
 
-The plugin reads each file that you put in the folder, and then deletes it.
+The plugin reads each file that you put in the folder, and then deletes it. It does not change the sample rate, so use
+16 kHz WAV files.
 
 ## No wake word, no reaction
 

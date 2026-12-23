@@ -37,12 +37,20 @@ message, and `ovos-audio` does TTS.
 The listener and audio services use the HiveMind connection as their bus. Thus their local events also go to the server,
 for example `recognizer_loop:wakeword` and `mycroft.volume.get`. The server refuses the types that the client entry does
 not permit and answers `hive.policy.denied`. The satellite writes a warning. When the refused message is a command, it
-also plays an error sound.
+also plays an error sound. The server also answers `hive.policy.denied` when it cannot reach its agent.
 
 ## Connection
 
 `hivemind-bus-client` does the handshake, pins the server key at the first connection and connects again after a lost
-connection. When the listener fails, the process exits with status 1, so that a service manager can restart it.
+connection.
+
+While the link is down, the satellite drops the messages for the server. Its local services still get them. It writes
+one warning for each outage, and it plays the error sound for each lost command.
+
+The process exits with status 1 in two cases, so that a service manager can restart it:
+
+- The listener fails.
+- The client stops for good, for example when the server refuses the access key.
 
 ---
 [← Configuration](configuration.md) · [Home](index.md) · [Next →](gui.md)

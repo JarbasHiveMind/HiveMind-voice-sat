@@ -19,10 +19,10 @@ a self-signed certificate, add `--selfsigned` to `ExecStart`.
 ```ini
 [Unit]
 Description=HiveMind voice satellite
-After=network-online.target sound.target
+After=sound.target
 
 [Service]
-ExecStart=%h/.venv/bin/hivemind-voice-sat
+ExecStart=%h/voice-sat/.venv/bin/hivemind-voice-sat
 Restart=on-failure
 RestartSec=10
 
@@ -41,8 +41,8 @@ journalctl --user -u hivemind-voice-sat -f
 
 ## Raspberry Pi
 
-Raspberry Pi OS needs Python 3.11 or later. With the default server plugins for STT and TTS, a small board is enough for
-the speech services. Local STT and TTS models need a faster board.
+Python 3.11 or later is necessary. When the system Python is older, `uv venv --python 3.11` gets one. The default
+plugins do STT and TTS on public servers. Local STT and TTS models use more CPU and memory.
 
 `arecord -l` lists input devices and `aplay -l` lists output devices. The user that runs the satellite must have access
 to the sound devices, usually through the `audio` group. To select a microphone, see

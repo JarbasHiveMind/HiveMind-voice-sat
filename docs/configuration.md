@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: command options, the identity file and the plugins of HiveMind-voice-sat
-source: hivemind_voice_satellite/__main__.py, ovos-dinkum-listener
+source: hivemind_voice_satellite/__main__.py, pyproject.toml
 generated: no
 verify: for o in key password host port siteid selfsigned; do grep -q "\-\-$o" docs/configuration.md && grep -q "click.option(\"--$o\"" hivemind_voice_satellite/__main__.py || exit 1; done
 see: architecture.md
@@ -25,11 +25,17 @@ Each option is optional. Without it, the satellite reads the value from the iden
 
 ## Identity file
 
-`hivemind-client --app voice-sat set-identity` writes `~/.config/hivemind/voice-sat/_identity.json`.
-If that file does not exist, the satellite reads an existing shared file, `~/.config/hivemind/_identity.json`.
+`hivemind-client --app voice-sat set-identity` writes `~/.config/hivemind/voice-sat/_identity.json`. It takes `--key`,
+`--password`, `--host`, `--port` and `--siteid`. If that file does not exist, the satellite reads an existing shared
+file, `~/.config/hivemind/_identity.json`.
+
+## Pairing by sound
 
 With no password, the satellite starts [hivemind-ggwave](https://github.com/JarbasHiveMind/hivemind-ggwave) and waits
-for an identity sent as sound. This needs the `ggwave-rx` program.
+for an identity sent as sound. This needs the programs `ggwave-rx` and `ggwave-cli` from
+[ggwave](https://github.com/ggerganov/ggwave). `hivemind-core` does not start the pairing. You run a pairing script of
+hivemind-ggwave on the server. The satellite saves the identity to the shared file. A client that the pairing adds has
+no permissions, so run `allow-msg` for it on the server.
 
 ## OpenVoiceOS configuration
 
@@ -45,13 +51,26 @@ The satellite reads `~/.config/mycroft/mycroft.conf`. The listener is
 | STT plugin | `stt.module` | `ovos-stt-plugin-server` |
 | TTS plugin | `tts.module` | `ovos-tts-plugin-server` |
 
-The default entry `hotwords.hey_mycroft` names `ovos-ww-plugin-precise-onnx`. The package installs
-`ovos-ww-plugin-vosk`, not that plugin. The satellite loads the Vosk fallback after some errors in the log. To use the
-default model, install `ovos-ww-plugin-precise-onnx`. To use Vosk without the errors:
+## Wake word
+
+The default entry `hotwords.hey_mycroft` names `ovos-ww-plugin-precise-onnx`. The satellite package installs
+`ovos-ww-plugin-vosk` and not that plugin. Each entry of the OpenVoiceOS default configuration names a fallback, and
+the chain for `hey_mycroft` ends at `hey_mycroft_vosk`. To use the default model, install the plugin:
+
+```bash
+uv pip install --prerelease=allow ovos-ww-plugin-precise-onnx
+```
+
+To select the Vosk entry directly, without the errors of the chain for this wake word:
 
 ```json
-{"hotwords": {"hey_mycroft": {"module": "ovos-ww-plugin-vosk"}}}
+{"listener": {"wake_word": "hey_mycroft_vosk"}}
 ```
+
+Do not change only the `module` of `hotwords.hey_mycroft`. The entry keeps the `model` of the precise-onnx plugin, and
+the Vosk plugin cannot load that model.
+
+## Microphone
 
 To select an ALSA input device (`arecord -l` lists them):
 
@@ -72,14 +91,14 @@ The default STT and TTS plugins send audio and text to public servers. For proce
 plugins:
 
 ```bash
-uv pip install --prerelease=allow ovos-stt-plugin-faster-whisper ovos-tts-plugin-piper
+uv pip install --prerelease=allow ovos-stt-plugin-fasterwhisper ovos-tts-plugin-piper
 ```
 
 ```json
 {
   "stt": {
-    "module": "ovos-stt-plugin-faster-whisper",
-    "ovos-stt-plugin-faster-whisper": {"model": "small"}
+    "module": "ovos-stt-plugin-fasterwhisper",
+    "ovos-stt-plugin-fasterwhisper": {"model": "small"}
   },
   "tts": {
     "module": "ovos-tts-plugin-piper",
@@ -88,7 +107,8 @@ uv pip install --prerelease=allow ovos-stt-plugin-faster-whisper ovos-tts-plugin
 }
 ```
 
-Local speech models need more CPU and memory. They download their files on first use.
+Local speech models need more CPU and memory. They download their files on first use. The newest releases of
+these two plugins do not go with the `gui` extra, see [GUI host](gui.md#install).
 
 ## Listening without a wake word
 

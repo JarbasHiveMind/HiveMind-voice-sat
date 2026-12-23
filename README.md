@@ -21,7 +21,7 @@ speech and the wake word, does speech-to-text (STT) and text-to-speech (TTS), an
 | **HiveMind-voice-sat** | satellite | satellite | satellite | satellite |
 
 "Satellite" means that the plugin runs in the satellite program. A plugin can call a remote service. The default STT and
-TTS plugins of voice-sat call public OpenVoiceOS servers.
+TTS plugins of voice-sat call public servers.
 
 With offline STT and TTS plugins, no audio leaves the device. See [Configuration](docs/configuration.md).
 
@@ -30,14 +30,20 @@ With offline STT and TTS plugins, no audio leaves the device. See [Configuration
 Python 3.11 or later is necessary. The extra selects the microphone plugin: `linux` (ALSA) or `mac` (SoundDevice).
 
 ```bash
+uv venv && source .venv/bin/activate
 uv pip install --prerelease=allow "HiveMind-voice-sat[linux]"
 ```
 
 ## Quickstart
 
-On the server, which needs only `hivemind-core`:
+The server is `hivemind-core` with an agent behind it. The default agent is OpenVoiceOS, with its message bus and its
+skills on the server machine. Without skills, a command gets no answer.
+
+On the server, in its own folder:
 
 ```bash
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core
 hivemind-core add-client --name my-voice-sat \
     --allow ovos.utterance.handle --allow recognizer_loop:utterance
 hivemind-core listen
@@ -61,6 +67,7 @@ hivemind-voice-sat
 | [Deployment](docs/deployment.md) | systemd service and Raspberry Pi notes |
 | [Troubleshooting](docs/troubleshooting.md) | Error messages and their repairs |
 | [Testing](docs/testing.md) | Tests and CI |
+| [HiveMind community docs: Voice Satellite](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/voice-sat/) | The voice satellite in the HiveMind documentation |
 
 ## License
 

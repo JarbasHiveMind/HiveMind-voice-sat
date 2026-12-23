@@ -10,20 +10,22 @@ see: configuration.md
 
 This page starts a server, adds a client for the satellite, stores the identity on the device and connects.
 The server and the satellite can be the same machine. In that case, use `127.0.0.1` as the server address.
-Both need Python 3.11 or later.
+Both need Python 3.11 or later. Each of the two programs gets its own folder and virtual environment.
 
 ## 1. Install the server
 
 ```bash
+mkdir hivemind-server && cd hivemind-server
 uv venv && source .venv/bin/activate
 uv pip install --prerelease=allow hivemind-core
 ```
 
 The server needs no audio plugin, because the satellite sends text.
 
-`hivemind-core` sends the text to an OpenVoiceOS message bus at `127.0.0.1:8181`. To get answers, run
-[OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) with its skills on the server machine. The satellite connects
-without it.
+`hivemind-core` sends the text to an OpenVoiceOS message bus at `127.0.0.1:8181`. To get answers, run the message bus
+and [OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) with its skills on the server machine. The satellite
+connects without them. While no message bus answers, the server refuses each command and the satellite plays an error
+sound. With a message bus and no skills, a command gets silence.
 
 ## 2. Add a client
 
@@ -35,10 +37,11 @@ hivemind-core add-client --name my-voice-sat \
     --allow ovos.utterance.handle --allow recognizer_loop:utterance
 ```
 
-The output ends with these lines:
+The output has these lines. Keep the node ID, the access key and the password.
 
 ```text
-Node ID: 1
+Node ID: <node_id>
+Admin Privileges: False
 Friendly Name: my-voice-sat
 Access Key: <access_key>
 Password: <password>
@@ -51,14 +54,22 @@ Allowed Message Types: ovos.utterance.handle, recognizer_loop:utterance
 hivemind-core listen
 ```
 
-The server listens on port 5678. The log ends with `ws listener started`.
+The server listens on port 5678. The log shows `ws listener started`. The log can also report that the transport
+`hivemind-http-plugin` is not installed. The WebSocket transport starts without it.
 
 ## 4. Install the satellite
 
+Use a second terminal, on the satellite machine.
+
 ```bash
+mkdir voice-sat && cd voice-sat
 uv venv && source .venv/bin/activate
 uv pip install --prerelease=allow "HiveMind-voice-sat[linux]"
 ```
+
+The default wake word model needs `ovos-ww-plugin-precise-onnx`, which the satellite package does not install. To use
+that model, run `uv pip install --prerelease=allow ovos-ww-plugin-precise-onnx`. Without it, the satellite uses a
+fallback, see [Configuration](configuration.md#wake-word).
 
 On macOS, use the `mac` extra. The ALSA plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install
 `build-essential` and `libasound2-dev` first.
@@ -84,7 +95,8 @@ identity saved: /home/<user>/.config/hivemind/voice-sat/_identity.json
 hivemind-voice-sat
 ```
 
-These lines show a good start. The first start downloads a wake word model, so the device needs network access.
+A good start has these lines in the log. The second line is for the Vosk fallback. The first start downloads a wake
+word model, so the device needs network access.
 
 ```text
 protocol v3 Noise session established (pattern=XXpsk2)
@@ -92,14 +104,13 @@ Loaded the Wake Word hey_mycroft_vosk with module ovos-ww-plugin-vosk
 HiveMind Voice Satellite is ready.
 ```
 
-Before these lines, the log can show errors for wake word plugins that are not installed. The satellite then loads the
-Vosk fallback. See [Configuration](configuration.md).
+The log can also show errors for wake word plugins that are not installed. The satellite then loads a fallback.
 
 Say "hey mycroft" and then a command. The log shows `Raw transcription:` with the text. When OpenVoiceOS answers, the
 log shows `Speak:` and the device plays the answer.
 
-The log can also show `HiveMind hub denied 'mycroft.volume.get'` and similar lines. The satellite sends its local
-events to the server too, and the server refuses them. The voice commands work.
+The log can also show warnings such as `denied 'mycroft.volume.get' (code=acl_disallowed_type)`. The satellite sends
+its local events to the server too, and the server refuses them. These refusals do not stop voice commands.
 
 ---
 [Home](index.md) · [Next →](configuration.md)
