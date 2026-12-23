@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.1a2](https://github.com/JarbasHiveMind/HiveMind-voice-sat/tree/2.3.1a2) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-sat/compare/2.3.1a1...2.3.1a2)
+
+**Merged pull requests:**
+
+- test: the relay order test can fail [\#106](https://github.com/JarbasHiveMind/HiveMind-voice-sat/pull/106) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.3.1a1](https://github.com/JarbasHiveMind/HiveMind-voice-sat/tree/2.3.1a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-sat/compare/2.3.0a2...2.3.1a1)
