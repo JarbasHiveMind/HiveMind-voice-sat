@@ -2,7 +2,6 @@ import os
 
 import ovos_dinkum_listener
 from hivemind_bus_client.client import HiveMessageBusClient
-from hivemind_bus_client.exceptions import HandshakeNotComplete
 from ovos_bus_client.message import Message
 from ovos_dinkum_listener.service import OVOSDinkumVoiceService
 from ovos_utils.log import LOG
@@ -105,8 +104,12 @@ def _guard_link(bus: HiveMessageBusClient):
                 send(message, *args, **kwargs)
                 down = False
                 return
-            except (RuntimeError, ValueError) as e:
-                if bus.handshake_event.is_set() and not isinstance(e, HandshakeNotComplete):
+            except OSError:
+                # a socket that drops under the send, or no session. The
+                # event can still be set at this moment
+                pass
+            except (RuntimeError, ValueError):
+                if bus.handshake_event.is_set():
                     raise
         else:
             bus.internal_bus.emit(message)
