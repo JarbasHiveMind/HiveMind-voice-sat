@@ -61,7 +61,7 @@ hivemind-client --app voice-sat forget-server
 The server has a self-signed certificate. Start the satellite with `--selfsigned`. A TLS server needs a `wss://`
 address in `--host` or in the identity file.
 
-## `denied 'ovos.utterance.handle'` and an error sound
+## `hivemind-core denied 'ovos.utterance.handle'` and an error sound
 
 The warning gives a code in parentheses, then a reason.
 

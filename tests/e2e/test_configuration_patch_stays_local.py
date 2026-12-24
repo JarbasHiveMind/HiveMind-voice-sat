@@ -6,16 +6,16 @@ keep other local processes in sync. On a satellite every service shares one
 process and one ``HiveMessageBusClient``, and ovos-audio's
 ``PlaybackService.init_messagebus`` binds ``Configuration.bus`` to that client.
 So ``VoiceClient.__init__`` -> ``setup_locale()`` -> ``set_default_lang`` ->
-``Configuration()["lang"] = ...`` sent the patch up to the hub:
+``Configuration()["lang"] = ...`` sent the patch up to the server:
 
-* with a running bus the hub denied it (``configuration.patch`` is not a type a
-  satellite may send, and a satellite must not patch the hub's configuration);
+* with a running bus the server denied it (``configuration.patch`` is not a type a
+  satellite may send, and a satellite must not patch the server's configuration);
 * with a bus not yet running, ``VoiceClient`` raised ``ValueError: You must
   execute run_forever() before emitting messages``.
 
-A ``configuration.patch`` the hub sends down must still apply locally.
+A ``configuration.patch`` the server sends down must still apply locally.
 
-Real loopback hivemind-core hub, real HiveMessageBusClient, real
+Real loopback hivemind-core server, real HiveMessageBusClient, real
 PlaybackService and VoiceClient; only mic/STT/VAD/TTS are fakes.
 """
 import time
@@ -29,7 +29,7 @@ from hivemind_bus_client.client import HiveMessageBusClient
 from hivemind_voice_satellite import VoiceClient
 
 from test_satellite_hivemind_e2e import (
-    CapturingTTS, FakeMicrophone, FakeSTT, FakeVAD, _connect_real_bus, _hub_with_satellite,
+    CapturingTTS, FakeMicrophone, FakeSTT, FakeVAD, _connect_real_bus, _server_with_satellite,
 )
 
 pytestmark = pytest.mark.timeout(120)
@@ -104,11 +104,11 @@ def test_voiceclient_does_not_raise_before_the_bus_runs():
         _stop(client, audio)
 
 
-def test_locale_and_later_config_writes_are_not_sent_to_the_hub():
+def test_locale_and_later_config_writes_are_not_sent_to_the_server():
     """In __main__ order (bus, PlaybackService, VoiceClient) no configuration.patch
-    leaves the satellite and the hub denies nothing (dev: the lang patch went up
+    leaves the satellite and the server denies nothing (dev: the lang patch went up
     and was denied)."""
-    b, m = _hub_with_satellite(["recognizer_loop:utterance"])
+    b, m = _server_with_satellite(["recognizer_loop:utterance"])
     bus = audio = client = None
     try:
         bus = _connect_real_bus(m.network_protocol.url, useragent="sat-cfg")
@@ -122,7 +122,7 @@ def test_locale_and_later_config_writes_are_not_sent_to_the_hub():
         Configuration()["t1014_probe"] = "stays-local"
         time.sleep(2)
 
-        assert not sent_up, f"configuration.patch sent to the hub: {[p.data for p in sent_up]}"
+        assert not sent_up, f"configuration.patch sent to the server: {[p.data for p in sent_up]}"
         assert "configuration.patch" not in denied, denied
         assert Configuration()["t1014_probe"] == "stays-local"
     finally:
@@ -132,10 +132,10 @@ def test_locale_and_later_config_writes_are_not_sent_to_the_hub():
         b.stop_all()
 
 
-def test_a_configuration_patch_from_the_hub_still_applies():
-    """Keeping the sync local must not stop the hub configuring the satellite:
-    a configuration.patch the hub addresses to the satellite peer is applied."""
-    b, m = _hub_with_satellite(["recognizer_loop:utterance"])
+def test_a_configuration_patch_from_the_server_still_applies():
+    """Keeping the sync local must not stop the server configuring the satellite:
+    a configuration.patch the server addresses to the satellite peer is applied."""
+    b, m = _server_with_satellite(["recognizer_loop:utterance"])
     bus = audio = client = None
     try:
         bus = _connect_real_bus(m.network_protocol.url, useragent="sat-cfg-down")
@@ -145,11 +145,11 @@ def test_a_configuration_patch_from_the_hub_still_applies():
         client = VoiceClient(bus=bus, mic=FakeMicrophone(), stt=FakeSTT(), vad=FakeVAD())
 
         m.agent_protocol.bus.emit(Message(
-            "configuration.patch", {"config": {"t1014_from_hub": "applied"}},
+            "configuration.patch", {"config": {"t1014_from_server": "applied"}},
             {"destination": [peer]}))
 
-        assert _wait(lambda: Configuration().get("t1014_from_hub") == "applied"), \
-            "the hub's configuration.patch did not reach the satellite's Configuration"
+        assert _wait(lambda: Configuration().get("t1014_from_server") == "applied"), \
+            "the server's configuration.patch did not reach the satellite's Configuration"
     finally:
         _stop(client, audio)
         if bus is not None:

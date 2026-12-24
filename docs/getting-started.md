@@ -111,7 +111,7 @@ The log can also show errors for wake word plugins that are not installed. The s
 Say "hey mycroft" and then a command. The log shows `Raw transcription:` with the text. When OpenVoiceOS answers, the
 log shows `Speak:` and the device plays the answer.
 
-The log can also show warnings such as `denied 'mycroft.volume.get' (code=acl_disallowed_type)`. The satellite sends
+The log can also show warnings such as `hivemind-core denied 'mycroft.volume.get' (code=acl_disallowed_type)`. The satellite sends
 its local events to the server too, and the server refuses them. These refusals do not stop voice commands.
 
 ---

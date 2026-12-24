@@ -4,7 +4,7 @@
 ``Configuration.set_config_update_handlers`` wins. ``VoiceClient`` binds it
 to ``bus.internal_bus``, but a service that the launcher starts after
 ``VoiceClient`` can bind it to the HiveMind client again. Then every
-``Configuration()[key] = value`` sends ``configuration.patch`` to the hub.
+``Configuration()[key] = value`` sends ``configuration.patch`` to the server.
 
 The launcher must bind the sync to the internal bus after every service has
 started, so a later bind cannot leak.
@@ -78,7 +78,7 @@ def test_a_service_started_after_voiceclient_cannot_leak_the_sync():
         assert result.exit_code == 0, result.output + repr(result.exception)
         assert seen["bus"] is not None
         assert not isinstance(seen["bus"], HiveMessageBusClient), \
-            "Configuration.bus is the HiveMind client: configuration.patch goes to the hub"
+            "Configuration.bus is the HiveMind client: configuration.patch goes to the server"
     finally:
         Configuration.deregister_bus()
         Configuration.bus = None

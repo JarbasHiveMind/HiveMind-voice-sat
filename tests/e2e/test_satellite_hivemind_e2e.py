@@ -1,12 +1,12 @@
 """REAL satellite-side end-to-end tests for HiveMind-voice-sat.
 
 These exercise the satellite's **real** code path against a **real**
-hivemind-core hub:
+hivemind-core server:
 
     fake mic / fake STT  (mocked hardware)
         -> real ovos-dinkum-listener voice loop (the VoiceClient subclass)
         -> recognizer_loop:utterance on the satellite's REAL HiveMessageBusClient
-        -> real WebSocket  -> real hivemind-core hub  -> agent bus
+        -> real WebSocket  -> real hivemind-core server  -> agent bus
 
 and the reverse:
 
@@ -15,9 +15,9 @@ and the reverse:
         -> real ovos-audio PlaybackService.handle_speak
         -> injected fake TTS captures the synthesis call  (mocked hardware)
 
-Everything between the satellite client and the hub is the genuine production
+Everything between the satellite client and the server is the genuine production
 HiveMessageBusClient + hivemind-core stack over a localhost WebSocket
-(hivescope's loopback hub). Only the *hardware* seams are mocked: the
+(hivescope's loopback server). Only the *hardware* seams are mocked: the
 microphone, STT, VAD, and TTS plugins are in-process fakes injected through the
 constructors that ovos-dinkum-listener / ovos-audio already expose. No audio
 device, no model download, and no network beyond localhost are touched. There
@@ -115,7 +115,7 @@ class CapturingTTS(TTS):
 
 
 # ---------------------------------------------------------------------------
-# Loopback hub + real satellite bus helpers.
+# Loopback server + real satellite bus helpers.
 # ---------------------------------------------------------------------------
 
 
@@ -124,8 +124,8 @@ def _test_identity():
     from hivemind_bus_client.identity import NodeIdentity
     return NodeIdentity(app_name="voice-sat-e2e", shared_fallback=False)
 
-def _hub_with_satellite(allowed_types):
-    """Boot a real loopback hub and pre-register one satellite key."""
+def _server_with_satellite(allowed_types):
+    """Boot a real loopback server and pre-register one satellite key."""
     b = TopologyBuilder()
     m = b.add_master("M0", use_loopback=True)
     m.register_satellite("sat-key", password="sat-pass",
@@ -141,7 +141,7 @@ def _host_port(url):
 
 
 def _connect_real_bus(url, useragent="sat-e2e"):
-    """Open the satellite's REAL HiveMessageBusClient against the loopback hub."""
+    """Open the satellite's REAL HiveMessageBusClient against the loopback server."""
     host, port = _host_port(url)
     bus = HiveMessageBusClient(key="sat-key", password="sat-pass",
                                identity=_test_identity(),
@@ -156,18 +156,18 @@ def _connect_real_bus(url, useragent="sat-e2e"):
 
 
 # ---------------------------------------------------------------------------
-# Inbound: real listener-side utterance -> real hub agent bus.
+# Inbound: real listener-side utterance -> real server agent bus.
 # ---------------------------------------------------------------------------
 
-def test_satellite_utterance_reaches_hub_agent():
-    """An utterance injected on the satellite's real bus reaches the real hub
+def test_satellite_utterance_reaches_server_agent():
+    """An utterance injected on the satellite's real bus reaches the real server
     agent bus over a real WebSocket, carrying a stamped source.
 
-    This is the satellite -> hub leg of the bridge. The hardware (mic/STT) is
+    This is the satellite -> server leg of the bridge. The hardware (mic/STT) is
     irrelevant here: a recognizer_loop:utterance is emitted on the genuine
     HiveMessageBusClient exactly as the dinkum listener would after STT.
     """
-    b, m = _hub_with_satellite(["recognizer_loop:utterance"])
+    b, m = _server_with_satellite(["recognizer_loop:utterance"])
     bus = None
     try:
         seen = []
@@ -188,7 +188,7 @@ def test_satellite_utterance_reaches_hub_agent():
         while time.time() < deadline and not seen:
             time.sleep(0.05)
 
-        assert seen, "utterance never reached the hub agent bus"
+        assert seen, "utterance never reached the server agent bus"
         m.agent_protocol.assert_injected("recognizer_loop:utterance", count=1)
         injected = m.agent_protocol.last_injected("recognizer_loop:utterance")
         assert injected.data["utterances"] == ["what is the weather"]
@@ -208,7 +208,7 @@ def test_voiceclient_constructs_with_mocked_hardware():
     Proves the satellite's own service class works on the 2.x stack without any
     real audio hardware.
     """
-    b, m = _hub_with_satellite(["recognizer_loop:utterance"])
+    b, m = _server_with_satellite(["recognizer_loop:utterance"])
     bus = None
     client = None
     try:
@@ -236,7 +236,7 @@ def test_voiceclient_constructs_with_mocked_hardware():
         deadline = time.time() + 10
         while time.time() < deadline and not seen:
             time.sleep(0.05)
-        assert seen, "VoiceClient's bus did not deliver the utterance to the hub"
+        assert seen, "VoiceClient's bus did not deliver the utterance to the server"
     finally:
         if client is not None:
             try:
@@ -249,20 +249,20 @@ def test_voiceclient_constructs_with_mocked_hardware():
 
 
 # ---------------------------------------------------------------------------
-# Outbound: real hub `speak` -> real PlaybackService -> captured fake TTS.
+# Outbound: real server `speak` -> real PlaybackService -> captured fake TTS.
 # ---------------------------------------------------------------------------
 
-def test_hub_speak_reaches_real_playback_service():
-    """A `speak` emitted by the hub agent and routed to the satellite peer
+def test_server_speak_reaches_real_playback_service():
+    """A `speak` emitted by the server agent and routed to the satellite peer
     arrives on the satellite's real bus and drives the real ovos-audio
     PlaybackService, whose injected fake TTS captures the synthesis request.
 
-    This is the hub -> satellite leg of the bridge with the audio service real
+    This is the server -> satellite leg of the bridge with the audio service real
     and only the TTS device faked.
     """
     from ovos_audio.service import PlaybackService
 
-    b, m = _hub_with_satellite(["recognizer_loop:utterance", "speak"])
+    b, m = _server_with_satellite(["recognizer_loop:utterance", "speak"])
     bus = None
     audio = None
     try:
@@ -280,7 +280,7 @@ def test_hub_speak_reaches_real_playback_service():
         audio.start()
         time.sleep(1)
 
-        # hub agent speaks back to the satellite peer
+        # server agent speaks back to the satellite peer
         m.agent_protocol.bus.emit(Message(
             "speak",
             {"utterance": "it is sunny"},
