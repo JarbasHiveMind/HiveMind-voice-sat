@@ -95,9 +95,13 @@ hivemind-voice-sat   # reads ~/.config/hivemind/_identity.json
 
 If neither credentials nor an identity file are present, the satellite pairs by sound. It hears the pairing password, plays its access key, and hears the address of the server. The [hivemind-ggwave quickstart](https://github.com/JarbasHiveMind/hivemind-ggwave#quickstart) has the steps for the server.
 
-This pairing needs two programs on the satellite: `ggwave-rx` hears the sound, and `ggwave-cli` plays it. [Build them from the source of ggwave](https://github.com/ggerganov/ggwave#building), because its Python package does not contain them. Then copy both from `build/bin` to `~/.local/bin`. A different directory must be in the `PATH`.
+This pairing needs two programs on the satellite: `ggwave-rx` hears the sound, and `ggwave-cli` plays it. The server needs both programs too. Do these steps on each of the two machines.
 
-If one is missing, the output shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with `NodeIdentity not set`. Build and copy the program, or give the credentials as shown above.
+[Build both programs from the source of ggwave](https://github.com/ggerganov/ggwave#building), because its Python package does not contain them. In the build steps, use `cmake .. -DBUILD_SHARED_LIBS=OFF` instead of `cmake ..`. Then copy both programs from `build/bin` to `~/.local/bin`. If you use another directory, add it to the `PATH`.
+
+You can then delete the build directory. Without the `-DBUILD_SHARED_LIBS=OFF` option, you must keep it: the copied programs do not start without it, and the satellite waits with no error.
+
+If a program is missing, the output shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with `NodeIdentity not set`. Build and copy the program, or give the credentials as shown above.
 
 ---
 
