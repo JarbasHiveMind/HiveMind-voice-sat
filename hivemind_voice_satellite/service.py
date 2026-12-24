@@ -1,4 +1,5 @@
 import os
+from threading import Timer
 
 import ovos_dinkum_listener
 from hivemind_bus_client.client import HiveMessageBusClient
@@ -11,6 +12,10 @@ from ovos_config.locale import setup_locale
 #: Exit status used when the listener reaches a state it cannot recover from,
 #: so a supervisor restarts the satellite instead of leaving it deaf.
 UNRECOVERABLE = 1
+
+#: Seconds that a refused client gets to stop. It emits ``auth_rejected``
+#: before it calls its own ``close()``.
+CLIENT_STOP_GRACE = 5.0
 
 
 def on_ready():
@@ -123,11 +128,23 @@ def _guard_link(bus: HiveMessageBusClient):
     bus.emit = emit
 
 
-def _exit_when_refused(bus: HiveMessageBusClient, on_refused):
-    """A server that refuses the client for good leaves it deaf: end then."""
-    bus.emitter.on("auth_rejected", on_refused)
-    if bus.stopping:
-        on_refused("the client is stopped")
+def _exit_when_client_stops(bus: HiveMessageBusClient, on_stopped):
+    """A client that stops after a refusal leaves the satellite deaf: end then.
+
+    A client that keeps trying logs the refusal and brings the satellite back
+    by itself, so the event alone is no reason to end.
+    """
+    def check(reason):
+        if bus.stopping:
+            on_stopped(reason)
+
+    def refused(reason):
+        timer = Timer(CLIENT_STOP_GRACE, check, args=(reason,))
+        timer.daemon = True
+        timer.start()
+
+    bus.emitter.on("auth_rejected", refused)
+    check("the client is stopped")
 
 
 class VoiceClient(OVOSDinkumVoiceService):
@@ -138,7 +155,7 @@ class VoiceClient(OVOSDinkumVoiceService):
                  on_started=on_started, watchdog=lambda: None, mic=None, **kwargs):
         _keep_configuration_sync_local(bus)
         _guard_link(bus)
-        _exit_when_refused(bus, on_error)
+        _exit_when_client_stops(bus, on_error)
         setup_locale()  # read mycroft.conf for default lang/timezone in all modules (eg, lingua_franca)
         # **kwargs is forwarded to OVOSDinkumVoiceService so callers may inject
         # stt / vad / hotwords (e.g. tests passing in-process fakes).

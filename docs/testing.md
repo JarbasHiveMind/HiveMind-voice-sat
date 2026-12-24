@@ -24,7 +24,7 @@ pytest tests/
 | `tests/test_identity_app_name.py` | The identity name and the command in the missing identity error |
 | `tests/test_first_start_after_pairing.py` | The first start after a pairing by sound connects |
 | `tests/test_ggwave_minimum.py` | The `hivemind-ggwave` requirement refuses the releases that send the access key to a public web service |
-| `tests/test_link_outage.py` | An outage does not stop the listener, and a refused client ends the process |
+| `tests/test_link_outage.py` | An outage does not stop the listener, and a client that stops after a refusal ends the process |
 | `tests/test_exit_on_unrecoverable.py` | A listener failure ends the process |
 | `tests/test_launcher_configuration_bind.py` | Configuration patches stay on the device |
 | `tests/test_audio_namespace_bridge.py` | The server `speak` reaches the `ovos-audio` listener |
