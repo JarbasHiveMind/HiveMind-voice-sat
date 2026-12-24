@@ -1,4 +1,4 @@
-"""An outage does not stop the listener, and a refused client ends the process."""
+"""An outage does not stop the listener, and a client that stops ends the process."""
 from threading import Event
 from time import sleep
 from unittest.mock import patch
@@ -35,6 +35,15 @@ class Bus:
         if self.fail:
             raise self.fail
         self.sent.append(message)
+
+
+class StopsWhenRefused(Bus):
+    """A client that reports a refusal and then stops for good."""
+
+    def refuse(self, reason):
+        self.emitter.emit("auth_rejected", reason)
+        sleep(0.1)  # the client closes after its listeners return
+        self.stopping = True
 
 
 def satellite(bus, ends=None):
@@ -125,18 +134,19 @@ def test_protocol_messages_are_not_held_back(bus):
     assert bus.sent == [hello]
 
 
-def test_a_refused_client_ends_the_process_without_speech():
+def test_a_client_that_stops_after_a_refusal_ends_the_process_without_speech(monkeypatch):
+    monkeypatch.setattr(service, "CLIENT_STOP_GRACE", 0.5)
     ends = []
-    bus = satellite(Bus(), ends)
+    bus = satellite(StopsWhenRefused(), ends)
 
-    bus.emitter.emit("auth_rejected", "invalid api key")
+    bus.refuse("invalid api key")
+    sleep(1)
 
     assert ends == ["invalid api key"]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="HiveMind-voice-sat#118")
 def test_a_refused_client_that_keeps_trying_does_not_end_the_process(monkeypatch):
-    monkeypatch.setattr(service, "CLIENT_STOP_GRACE", 0.05, raising=False)
+    monkeypatch.setattr(service, "CLIENT_STOP_GRACE", 0.05)
     ends = []
     bus = satellite(Bus(), ends)
 

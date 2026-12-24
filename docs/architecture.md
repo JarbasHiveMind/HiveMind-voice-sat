@@ -54,7 +54,8 @@ A start error ends the process, for example an incomplete identity or a micropho
 The process exits with status 1 on purpose in two cases, so that a service manager can restart it:
 
 - The listener fails.
-- The client stops for good, for example when the server refuses the access key.
+- The client stops for good after a refusal, for example when the server refuses the access key. While the client
+  tries again by itself, the process continues to run.
 
 ---
 [← Configuration](configuration.md) · [Home](index.md) · [Next →](gui.md)

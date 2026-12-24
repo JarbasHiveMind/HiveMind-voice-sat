@@ -26,8 +26,7 @@ class KeepsTrying(HiveMessageBusClient):
     """A client that a refusal does not stop, whatever the release does."""
 
     def close(self, *args, **kwargs):
-        if not self.on_receive_thread():
-            super().close(*args, **kwargs)
+        """Do nothing; the fixture ends the client."""
 
 
 def _wait(predicate, timeout=20.0):
@@ -60,7 +59,7 @@ def server(monkeypatch):
     monkeypatch.setattr("hivemind_bus_client.client.REFUSED_RETRY_INTERVAL", 10,
                         raising=False)
     monkeypatch.setattr("hivemind_bus_client.client.random.uniform", lambda *_: 0.02)
-    monkeypatch.setattr(service, "CLIENT_STOP_GRACE", 0.5, raising=False)
+    monkeypatch.setattr(service, "CLIENT_STOP_GRACE", 0.5)
     builder, master = _server_with_satellite(ALLOWED)
     yield master
     builder.stop_all()
@@ -78,7 +77,7 @@ def connect(server):
 
     yield start
     for one in started:
-        one.bus.close()
+        HiveMessageBusClient.close(one.bus)
 
 
 def _refuse(server, satellite):
@@ -87,7 +86,6 @@ def _refuse(server, satellite):
     satellite.bus.close_connection()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="HiveMind-voice-sat#118")
 def test_a_client_that_keeps_trying_brings_the_satellite_back(server, connect):
     satellite, other = connect("sat-key", KeepsTrying), connect("other-key")
 
