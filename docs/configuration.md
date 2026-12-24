@@ -33,16 +33,32 @@ file, `~/.config/hivemind/_identity.json`.
 ## Pairing by sound
 
 With no password, the satellite starts [hivemind-ggwave](https://github.com/JarbasHiveMind/hivemind-ggwave) and waits
-for an identity sent as sound. The satellite and the server each need the programs `ggwave-rx` and `ggwave-cli`.
+for sound. It hears the pairing password, plays its access key, and hears the address of the server. Thus each of the
+two machines needs a microphone and a speaker, and must hear the other.
+
+The satellite and the server each need two programs: `ggwave-rx` hears the sound, and `ggwave-cli` plays it.
 [Build both programs from the source of ggwave](https://github.com/ggerganov/ggwave#building), because its Python
 package does not contain them. In the build steps, use `cmake .. -DBUILD_SHARED_LIBS=OFF` instead of `cmake ..`. Then
 copy both programs from `build/bin` to `~/.local/bin`, or to another directory on the `PATH`. Without that option, the
 copied programs need the build directory. If you delete it, they do not start, and the satellite waits with no error.
 
-`hivemind-core` does not start the pairing. To pair, save the script from the
-[hivemind-ggwave README](https://github.com/JarbasHiveMind/hivemind-ggwave#quickstart) on the server and run it. The
-satellite saves the identity to the shared file. A client that the pairing adds has no permissions, so run `allow-msg`
-for it on the server.
+If a program is missing, the log shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with
+`NodeIdentity not set`. Build and copy the program, or store the identity with `set-identity`.
+
+`hivemind-core` does not start the pairing. A script on the server does. [Pair a
+satellite](https://github.com/JarbasHiveMind/hivemind-ggwave/blob/dev/docs/pairing.md) in the hivemind-ggwave docs has
+that script and all the steps:
+
+1. Make sure that `~/.config/hivemind/voice-sat/_identity.json` does not exist on the satellite. If it exists, the
+   satellite does not read the identity from the pairing.
+2. On the server, run the script in the Python environment of `hivemind-core`, as the same user. The script plays the
+   password again and again.
+3. Start `hivemind-voice-sat` on the satellite. If the server does not use port 5678, add `--port <port>`.
+4. A client that the pairing adds has no permissions. The script logs the `hivemind-core allow-msg` command with the
+   node ID. Run it on the server.
+5. Stop the script with Ctrl+C.
+
+The satellite saves the identity to the shared file and connects.
 
 ## OpenVoiceOS configuration
 

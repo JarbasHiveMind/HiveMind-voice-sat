@@ -13,13 +13,16 @@ Find the message that you see.
 ## `ggwave-rx not found`, then `RuntimeError: NodeIdentity not set`
 
 The satellite has no password, and the pairing by sound cannot start. The same applies to `ggwave-cli not found`.
-Store the identity:
+To pair by sound, build the program and copy it, see [Pairing by sound](configuration.md#pairing-by-sound). To connect
+without the pairing, store the identity:
 
 ```bash
 hivemind-client --app voice-sat set-identity --key <access_key> --password <password> --host <server_address>
 ```
 
-`RuntimeError: NodeIdentity not set` alone means that the access key or the server address is absent.
+`RuntimeError: NodeIdentity not set` alone means that the access key or the server address is absent. If it comes after
+a pairing by sound, the satellite has its own identity file and does not read the identity from the pairing. Store the
+password, the access key and the server address with `set-identity`.
 
 ## `protocol v3 Noise handshake FAILED`
 
