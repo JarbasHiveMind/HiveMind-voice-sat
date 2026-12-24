@@ -1,5 +1,6 @@
 """An outage does not stop the listener, and a refused client ends the process."""
 from threading import Event
+from time import sleep
 from unittest.mock import patch
 
 import pytest
@@ -131,6 +132,18 @@ def test_a_refused_client_ends_the_process_without_speech():
     bus.emitter.emit("auth_rejected", "invalid api key")
 
     assert ends == ["invalid api key"]
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="HiveMind-voice-sat#118")
+def test_a_refused_client_that_keeps_trying_does_not_end_the_process(monkeypatch):
+    monkeypatch.setattr(service, "CLIENT_STOP_GRACE", 0.05, raising=False)
+    ends = []
+    bus = satellite(Bus(), ends)
+
+    bus.emitter.emit("auth_rejected", "invalid api key")
+    sleep(0.5)
+
+    assert ends == []
 
 
 def test_a_client_refused_before_the_listener_starts_ends_the_process():
