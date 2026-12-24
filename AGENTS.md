@@ -30,7 +30,7 @@ pytest tests/
 - A configuration patch must not leave the device (`tests/test_launcher_configuration_bind.py`).
 - A listener failure ends the process (`tests/test_exit_on_unrecoverable.py`).
 - A link outage does not stop the listener. A refusal ends the process only when the client stopped
-  (`tests/test_link_outage.py`).
+  (`tests/test_link_outage.py`, `tests/e2e/test_refused_satellite.py`).
 - Do not add audio streaming to the server. Use HiveMind-voice-relay or hivemind-mic-satellite for that.
 - Pin a floor (`>=`), with an upper bound only at a major version. Keep all metadata in `pyproject.toml`. Use no
   lockfile and no install from git.
