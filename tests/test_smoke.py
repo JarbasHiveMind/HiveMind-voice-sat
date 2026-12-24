@@ -2,7 +2,7 @@
 
 These run across the full python matrix in build_tests with only the
 lightweight ``[test]`` extra. They exercise packaging and the satellite's own
-code surface without booting a hivemind-core hub or any audio hardware — the
+code surface without booting a hivemind-core server or any audio hardware — the
 heavyweight HiveMind-side round-trips live in ``tests/e2e/`` and run in the
 dedicated e2e job with the ``[e2e]`` extra.
 """

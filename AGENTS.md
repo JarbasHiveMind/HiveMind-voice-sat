@@ -23,12 +23,12 @@ Connection identity (key/password/host/site_id) comes from `NodeIdentity`
 
 ```bash
 pip install .[test]   && pytest tests/test_smoke.py   # fast, no hivescope
-pip install .[e2e]    && pytest tests/e2e/            # real hub + client
+pip install .[e2e]    && pytest tests/e2e/            # real server + client
 ```
 
 Two tiers: `tests/test_smoke.py` (network-free, `[test]` extra) runs across the
 full Python matrix in `build_tests.yml`; `tests/e2e/` (`[e2e]` extra) boots a
-real `hivemind-core` hub via `hivescope`'s loopback WebSocket and drives the
+real `hivemind-core` server via `hivescope`'s loopback WebSocket and drives the
 real satellite client over a real `HiveMessageBusClient`, mocking only the
 audio hardware (mic/STT/VAD/TTS fakes injected via the service constructors).
 The `[e2e]` extra declares `hivescope` + the 2.x stack — no `importorskip`.
@@ -142,7 +142,7 @@ None configured.
   connection.
 - Named CLI sessions (`--siteid`, `--host`, explicit `--key`/`--password`)
   imply a real remote client pointed at a real hive; do not assume `localhost`
-  or a loopback hub when reasoning about behavior driven by these flags.
+  or a loopback server when reasoning about behavior driven by these flags.
 - Never hardcode a key, password, or hive host in source, tests, or docs — use
   `NodeIdentity`, CLI flags, or the e2e harness's generated test identities.
 - Document the real quickstart: the README's `hivemind-core add-client` →

@@ -19,7 +19,7 @@ def _identity():
     identity.password = "correct-horse-battery-staple-92"
     identity.access_key = "sat-key"
     identity.site_id = "site"
-    identity.default_master = "ws://hub"
+    identity.default_master = "ws://server"
     identity.default_port = 5678
     return identity
 

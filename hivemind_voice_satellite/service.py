@@ -51,13 +51,13 @@ def _keep_configuration_sync_local(bus: HiveMessageBusClient):
 
     Every ``Configuration()[key] = value`` emits ``configuration.patch`` on
     ``Configuration.bus`` to keep other local processes in sync. ovos-audio
-    binds that to the HiveMind client, so the patch was sent to the hub: the
-    hub denied it, and before the client ran it raised ValueError. A
+    binds that to the HiveMind client, so the patch was sent to the server: the
+    server denied it, and before the client ran it raised ValueError. A
     satellite's services share one process, so there is nothing to sync over
-    the hive, and a satellite must not patch the hub's configuration.
+    the hive, and a satellite must not patch the server's configuration.
 
     Handlers stay where they were: the client registers them on
-    ``internal_bus`` anyway, and a ``configuration.patch`` the hub sends
+    ``internal_bus`` anyway, and a ``configuration.patch`` the server sends
     down still arrives there. Only the emit stops leaving the device.
     """
     internal = getattr(bus, "internal_bus", None)
@@ -147,20 +147,20 @@ class VoiceClient(OVOSDinkumVoiceService):
         self.bus.on("hive.policy.denied", self.handle_policy_denied)
 
     def handle_policy_denied(self, message: Message):
-        """Tell the user the hub refused what the satellite sent.
+        """Tell the user the server refused what the satellite sent.
 
-        HIVEMIND-POLICY-1 §6: the hub reports a denial as a BUS message of
+        HIVEMIND-POLICY-1 §6: the server reports a denial as a BUS message of
         type ``hive.policy.denied`` carrying ``denied_type``, ``code`` and
         ``reason``. ``reason`` is for logs only and is never parsed.
 
         Every denial is logged at WARNING. A denied user utterance also plays
-        the error sound, on the satellite's own bus: sending it to the hub
+        the error sound, on the satellite's own bus: sending it to the server
         would only be denied again.
         """
         data = message.data or {}
         denied_type = data.get("denied_type") or "unknown"
         code = data.get("code") or "unknown"
-        LOG.warning(f"HiveMind hub denied '{denied_type}' (code={code}): "
+        LOG.warning(f"hivemind-core denied '{denied_type}' (code={code}): "
                     f"{data.get('reason') or 'no reason given'}")
         if denied_type in USER_FACING_TYPES:
             self.bus.internal_bus.emit(Message("mycroft.audio.play_sound",
