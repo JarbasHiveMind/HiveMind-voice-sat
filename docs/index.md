@@ -1,36 +1,44 @@
-# HiveMind Voice Satellite Documentation
+# HiveMind-voice-sat documentation
 
-HiveMind Voice Satellite (`hivemind-voice-sat`) is a full-stack OVOS satellite. Every audio-processing stage runs on this device. The satellite captures the microphone locally, VAD filters silence, a wakeword engine listens for the trigger phrase, STT converts speech to text, and the satellite forwards that text to the hive. Responses arrive as text and TTS speaks them locally. No raw audio leaves the device.
+<!-- agent-hint
+covers: the reading order of the docs and one line for each page
+source: docs/
+generated: no
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+see: ../README.md
+-->
 
-## Satellite spectrum
+A voice satellite that does wake word, STT and TTS on the device and sends text to hivemind-core.
 
-This table shows where each satellite sits on the local-vs-remote processing axis.
+| Satellite | VAD | Wake word | STT | TTS |
+| :--- | :--- | :--- | :--- | :--- |
+| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | satellite | server | server | server |
+| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | satellite | satellite | server | server |
+| **HiveMind-voice-sat** | satellite | satellite | satellite | satellite |
 
-| Satellite | Mic | VAD | Wakeword | STT | TTS | Wire payload |
-|-----------|:---:|:---:|:--------:|:---:|:---:|--------------|
-| [HiveMind-cli](https://github.com/JarbasHiveMind/HiveMind-cli) | n/a | n/a | n/a | n/a | n/a | text only |
-| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | yes | yes | n/a | server | server | raw audio stream |
-| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | yes | yes | yes | server | server | post-wakeword audio |
-| **HiveMind-voice-sat** | yes | yes | yes | yes | yes | text utterances |
+"Satellite" means that the plugin runs in the satellite program. A plugin can call a remote service. The default STT and
+TTS plugins of voice-sat call public servers.
 
-**When to choose voice-sat:**
-- The device has enough CPU/GPU to run STT and TTS models locally (Raspberry Pi 4/5, x86, or any device with ≥2 GB RAM to spare).
-- Bandwidth to the hive is limited or metered.
-- Audio privacy is a requirement. No spoken audio leaves the device.
-- You want the hive to remain lightweight and serve many clients.
+## Quickstart
 
-**When to choose a thinner satellite:**
-- The device is a minimal microcontroller or SBC with little compute.
-- You want centralized STT/TTS model management on the server.
+```bash
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow "HiveMind-voice-sat[linux]"
+hivemind-client --app voice-sat set-identity --key <access_key> --password <password> --host <server_address>
+hivemind-voice-sat
+```
+
+The server part comes first: a client entry with permissions, and an agent that answers. Read
+[Getting started](getting-started.md).
 
 ## Pages
 
-| Page | Audience |
-|------|----------|
-| [Getting started](getting-started.md) | First-time setup, pairing, first run |
-| [Configuration](configuration.md) | CLI flags, config file, plugin selection |
-| [Architecture](architecture.md) | On-device pipeline, wire protocol, trade-offs |
-| [GUI host](gui.md) | The display of the satellite: ovos-gui, GUI adapters, master ACL |
-| [Deployment](deployment.md) | systemd service, Raspberry Pi, audio hardware |
-| [Troubleshooting](troubleshooting.md) | Common failure modes and fixes |
-| [Testing](testing.md) | Test tiers, the bus-client 2.x stack, running e2e |
+| Page | What you get there |
+| :--- | :--- |
+| [Getting started](getting-started.md) | A local server, a client entry, the identity and the first connection |
+| [Configuration](configuration.md) | Command options, identity file, plugins and an offline setup |
+| [Architecture](architecture.md) | The services in the process and the messages on the wire |
+| [GUI host](gui.md) | The display of the satellite: ovos-gui and GUI adapters |
+| [Deployment](deployment.md) | A systemd service and Raspberry Pi notes |
+| [Troubleshooting](troubleshooting.md) | Error messages and their repairs |
+| [Testing](testing.md) | How to run the tests and what CI runs |

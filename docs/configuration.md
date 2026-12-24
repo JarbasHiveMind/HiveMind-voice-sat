@@ -1,176 +1,159 @@
-# Configuration
+# Configure the satellite
 
-## CLI flags
+<!-- agent-hint
+covers: command options, the identity file and the plugins of HiveMind-voice-sat
+source: hivemind_voice_satellite/__main__.py, pyproject.toml
+generated: no
+verify: for o in key password host port siteid selfsigned; do grep -q "\-\-$o" docs/configuration.md && grep -q "click.option(\"--$o\"" hivemind_voice_satellite/__main__.py || exit 1; done
+see: architecture.md
+-->
 
-All flags are optional. Missing values fall back to the stored identity (see below).
+This page lists the settings of the satellite.
 
-```
-Usage: hivemind-voice-sat [OPTIONS]
+## Command options
 
-  connect to HiveMind
+Each option is optional. Without it, the satellite reads the value from the identity file. The identity file does not
+store `--selfsigned`, so give that option on each start.
 
-Options:
-  --host TEXT       HiveMind host. Include protocol: ws://host or wss://host.
-                    If bare hostname is given, ws:// is assumed.
-  --key TEXT        Access Key issued by hivemind-core add-client.
-  --password TEXT   Password for key derivation.
-  --port INTEGER    HiveMind WebSocket port. Default: 5678.
-  --selfsigned      Accept self-signed TLS certificates (wss:// targets).
-  --siteid TEXT     Location tag written into message.context. Useful when
-                    multiple satellites share one hive.
-  --help            Show this message and exit.
-```
-
----
+| Option | Default | Effect |
+| :--- | :--- | :--- |
+| `--key` | identity file | Access key |
+| `--password` | identity file | Password |
+| `--host` | identity file | Server address. `ws://` is added when you give no scheme. |
+| `--port` | identity file, or 5678 | Server port |
+| `--selfsigned` | off | Accept a self-signed TLS certificate |
+| `--siteid` | identity file, or `unknown` | Site of this satellite |
 
 ## Identity file
 
-When `--host`, `--key`, and `--password` are all omitted, the satellite reads
-`~/.config/hivemind/_identity.json` (the HiveMind `NodeIdentity` file).
-Populate it with:
+`hivemind-client --app voice-sat set-identity` writes `~/.config/hivemind/voice-sat/_identity.json`. It takes `--key`,
+`--password`, `--host`, `--port` and `--siteid`. If that file does not exist, the satellite reads an existing shared
+file, `~/.config/hivemind/_identity.json`.
+
+## Pairing by sound
+
+With no password, the satellite starts [hivemind-ggwave](https://github.com/JarbasHiveMind/hivemind-ggwave) and waits
+for sound. It hears the pairing password, plays its access key, and hears the address of the server. Thus each of the
+two machines needs a microphone and a speaker, and must hear the other.
+
+The satellite and the server each need two programs: `ggwave-rx` hears the sound, and `ggwave-cli` plays it.
+[Build both programs from the source of ggwave](https://github.com/ggerganov/ggwave#building), because its Python
+package does not contain them. In the build steps, use `cmake .. -DBUILD_SHARED_LIBS=OFF` instead of `cmake ..`. Then
+copy both programs from `build/bin` to `~/.local/bin`, or to another directory on the `PATH`. Without that option, the
+copied programs need the build directory. If you delete it, they do not start, and the satellite waits with no error.
+
+If a program is missing, the log shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with
+`NodeIdentity not set`. Build and copy the program, or store the identity with `set-identity`.
+
+`hivemind-core` does not start the pairing. A script on the server does. [Pair a
+satellite](https://github.com/JarbasHiveMind/hivemind-ggwave/blob/dev/docs/pairing.md) in the hivemind-ggwave docs has
+that script and all the steps:
+
+1. Make sure that `~/.config/hivemind/voice-sat/_identity.json` does not exist on the satellite. If it exists, the
+   satellite does not read the identity from the pairing.
+2. On the server, run the script in the Python environment of `hivemind-core`, as the same user. The script plays the
+   password again and again.
+3. Start `hivemind-voice-sat` on the satellite. If the server does not use port 5678, add `--port <port>` on each
+   start, because the pairing does not save the port.
+4. A client that the pairing adds has no permissions. The script logs the `hivemind-core allow-msg` command with the
+   node ID. Run it on the server.
+5. Stop the script with Ctrl+C.
+
+The satellite saves the identity to the shared file and connects.
+
+## OpenVoiceOS configuration
+
+The satellite reads `~/.config/mycroft/mycroft.conf`. The listener is
+[ovos-dinkum-listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener) and the audio service is
+[ovos-audio](https://github.com/OpenVoiceOS/ovos-audio).
+
+| Setting | Key | Default |
+| :--- | :--- | :--- |
+| Microphone plugin | `listener.microphone.module` | `ovos-microphone-plugin-alsa` |
+| VAD plugin | `listener.VAD.module` | `ovos-vad-plugin-silero` |
+| Wake word | `listener.wake_word`, with its entry in `hotwords` | `hey_mycroft` |
+| STT plugin | `stt.module` | `ovos-stt-plugin-server` |
+| TTS plugin | `tts.module` | `ovos-tts-plugin-server` |
+
+## Wake word
+
+The default entry `hotwords.hey_mycroft` names `ovos-ww-plugin-precise-onnx`. The satellite package installs
+`ovos-ww-plugin-vosk` and not that plugin. An entry can name a fallback in `fallback_ww`. In the OpenVoiceOS default
+configuration, the chain for `hey_mycroft` ends at `hey_mycroft_vosk`. To use the default model, install the plugin:
 
 ```bash
-hivemind-client set-identity \
-  --host ws://192.168.1.10:5678 \
-  --key  abc123... \
-  --password def456...
+uv pip install --prerelease=allow ovos-ww-plugin-precise-onnx
 ```
 
-Fields resolved from the identity file (CLI flags override):
+To select the Vosk entry directly, without the errors of the chain for this wake word:
 
-| CLI flag | Identity field |
-|----------|----------------|
-| `--host` | `default_master` |
-| `--key` | `access_key` |
-| `--password` | `password` |
-| `--port` | `default_port` |
-| `--siteid` | `site_id` |
-
----
-
-## OVOS configuration file
-
-The satellite is built on top of
-[ovos-dinkum-listener](https://openvoiceos.github.io/ovos-technical-manual/speech_service/)
-and
-[ovos-audio](https://openvoiceos.github.io/ovos-technical-manual/audio_service/).
-All plugin selection and tuning happens in the standard OVOS config:
-
-```
-~/.config/mycroft/mycroft.conf
+```json
+{"listener": {"wake_word": "hey_mycroft_vosk"}}
 ```
 
-### Minimal example
+Do not change only the `module` of `hotwords.hey_mycroft`. The entry keeps the `model` of the precise-onnx plugin, and
+the Vosk plugin cannot load that model.
+
+## Microphone
+
+To select an ALSA input device (`arecord -l` lists them):
 
 ```json
 {
   "listener": {
-    "VAD": {
-      "module": "ovos-vad-plugin-silero"
-    },
-    "wake_word": "hey_mycroft",
-    "hey_mycroft": {
-      "module": "ovos-ww-plugin-vosk"
-    }
-  },
-  "stt": {
-    "module": "ovos-stt-plugin-server",
-    "ovos-stt-plugin-server": {
-      "url": "https://stt.openvoiceos.org/stt"
-    }
-  },
-  "tts": {
-    "module": "ovos-tts-plugin-server",
-    "ovos-tts-plugin-server": {
-      "host": "https://tts.openvoiceos.org"
+    "microphone": {
+      "module": "ovos-microphone-plugin-alsa",
+      "ovos-microphone-plugin-alsa": {"device": "plughw:1,0"}
     }
   }
 }
 ```
 
----
+## Offline setup
 
-## Plugin slots
+The default STT and TTS plugins send audio and text to public servers. For processing on the device, install local
+plugins:
 
-All plugin types are managed by
-[ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager).
-Install the plugin with `pip`, then set `module` in the config.
+```bash
+uv pip install --prerelease=allow ovos-stt-plugin-fasterwhisper ovos-tts-plugin-piper
+```
 
-| Plugin type | Config key | Required | Default installed | Documentation |
-|-------------|------------|:--------:|-------------------|---------------|
-| Microphone | `microphone.module` | Yes | `ovos-microphone-plugin-alsa` (Linux) | [Mic plugins](https://openvoiceos.github.io/ovos-technical-manual/mic_plugins/) |
-| VAD | `listener.VAD.module` | Yes | `ovos-vad-plugin-silero` | [VAD plugins](https://openvoiceos.github.io/ovos-technical-manual/vad_plugins/) |
-| Wakeword | `listener.hey_mycroft.module` | Yes* | `ovos-ww-plugin-vosk` | [WW plugins](https://openvoiceos.github.io/ovos-technical-manual/ww_plugins/) |
-| STT | `stt.module` | Yes | `ovos-stt-plugin-server` | [STT plugins](https://openvoiceos.github.io/ovos-technical-manual/stt_plugins/) |
-| TTS | `tts.module` | Yes | `ovos-tts-plugin-server` | [TTS plugins](https://openvoiceos.github.io/ovos-technical-manual/tts_plugins) |
-| G2P | `tts.g2p_module` | No | n/a | [G2P plugins](https://openvoiceos.github.io/ovos-technical-manual/g2p_plugins) |
-| Audio transformers | `audio_transformers` (legacy: `listener.audio_transformers`) | No | n/a | [Transformer plugins](https://openvoiceos.github.io/ovos-technical-manual/transformer_plugins/) |
-| Dialog transformers | `dialog_transformers` | No | n/a | [Transformer plugins](https://openvoiceos.github.io/ovos-technical-manual/transformer_plugins/) |
-| TTS transformers | `tts_transformers` | No | n/a | [Transformer plugins](https://openvoiceos.github.io/ovos-technical-manual/transformer_plugins/) |
-| Media playback | `Audio.backends` | No | n/a | [Media playback plugins](https://openvoiceos.github.io/ovos-technical-manual/media_plugins/) |
-| OCP | `ocp` | No | n/a | [OCP plugins](https://openvoiceos.github.io/ovos-technical-manual/ocp_plugins/) |
-| PHAL | n/a | No | n/a | [PHAL](https://openvoiceos.github.io/ovos-technical-manual/PHAL/) |
-
-\* Wakeword can be skipped by enabling [continuous listening mode](https://openvoiceos.github.io/ovos-technical-manual/speech_service/#modes-of-operation).
-
-### Transformer pipelines in a split deployment
-
-The satellite runs the full on-device pipeline stack: audio transformers
-(listener, pre-STT), dialog transformers, and TTS transformers (playback).
-Utterance, metadata, and intent transformers do not run here. They run
-server-side, in ovos-core behind the HiveMind server. hivemind-core can also
-run its own utterance, metadata, and dialog chains for the mesh.
-
-Enable each plugin in exactly one place. Put per-device effects (denoise,
-speaker-specific audio tweaks) on the satellite. Put fleet-wide effects
-(persona or tone rewrites, shared corrections, policy stop-words) on the
-server. If TTS audio says different text than the skill produced, a
-server-side dialog transformer is rewriting it. This is deliberate when
-centralizing a persona, but check it if it is unexpected. See the
-[ovos-plugin-manager transformer docs](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/transformers.md)
-for the full contract.
-
-### Fully local example (no cloud calls)
+The Piper plugin also needs the program `espeak-ng`. On Debian and Raspberry Pi OS, install the package `espeak-ng`.
 
 ```json
 {
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa",
-    "ovos-microphone-plugin-alsa": {
-      "device_name": "hw:1,0"
-    }
-  },
-  "listener": {
-    "VAD": { "module": "ovos-vad-plugin-silero" },
-    "wake_word": "hey_mycroft",
-    "hey_mycroft": { "module": "ovos-ww-plugin-vosk" }
-  },
   "stt": {
-    "module": "ovos-stt-plugin-faster-whisper",
-    "ovos-stt-plugin-faster-whisper": { "model": "small" }
+    "module": "ovos-stt-plugin-fasterwhisper",
+    "ovos-stt-plugin-fasterwhisper": {"model": "small"}
   },
   "tts": {
     "module": "ovos-tts-plugin-piper",
-    "ovos-tts-plugin-piper": { "voice": "en_US-lessac-medium" }
+    "ovos-tts-plugin-piper": {"voice": "en_US-lessac-medium"}
   }
 }
 ```
 
-### Continuous listening (no wakeword)
+Local speech models need more CPU and memory. They download their files on first use. The newest releases of
+these two plugins do not go with the `gui` extra, see [GUI host](gui.md#install).
+
+## Listening without a wake word
 
 ```json
-{
-  "listener": {
-    "continuous_listen": true
-  }
-}
+{"listener": {"continuous_listen": true}}
 ```
 
+## Optional parts
+
+| Part | How to enable it |
+| :--- | :--- |
+| PHAL (hardware such as LEDs and buttons) | Install `ovos-PHAL` |
+| Audio transformers (before STT) | Name the plugin in `audio_transformers` |
+| Dialog and TTS transformers (before and after TTS) | Name the plugin in `dialog_transformers` or `tts_transformers` |
+| G2P visemes | Set `g2p.module` |
+| Media playback | Install an ovos-audio backend plugin |
+| GUI | See [GUI host](gui.md) |
+
+The server side can run its own transformers. Enable each plugin on one side only.
+
 ---
-
-## PHAL
-
-If `ovos-PHAL` is installed, the satellite starts it automatically alongside the voice loop. PHAL plugins add platform-specific integrations (hardware buttons, LEDs, Mark 1 faceplate, and similar). Configure them under `PHAL` in `mycroft.conf`.
-
----
-[← Getting started](getting-started.md) · [Home](index.md) · [Architecture →](architecture.md)
+[← Getting started](getting-started.md) · [Home](index.md) · [Next →](architecture.md)

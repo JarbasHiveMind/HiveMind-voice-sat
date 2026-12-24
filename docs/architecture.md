@@ -1,95 +1,60 @@
-# Architecture
+# How the satellite works
 
-## On-device pipeline
+<!-- agent-hint
+covers: the services in the satellite process and the messages on the wire
+source: hivemind_voice_satellite/__main__.py, hivemind_voice_satellite/service.py
+generated: no
+verify: grep -q 'class VoiceClient(OVOSDinkumVoiceService)' hivemind_voice_satellite/service.py && grep -q 'VoiceClient' docs/architecture.md
+see: gui.md
+-->
 
-```
-Microphone (plugin)
-      │  raw PCM frames
-      ▼
-   VAD (plugin)
-      │  speech / silence decision
-      ▼
- Wakeword engine (plugin)
-      │  wakeword detected
-      ▼
-   STT (plugin)
-      │  transcribed text utterance
-      ▼
-HiveMessageBusClient ──── WebSocket ──── HiveMind-core (hive)
-                                               │
-                             HiveMessage(utterance) → skill / intent system
-                                               │
-                             HiveMessage(speak / audio) ←
-      ▼
-   TTS (plugin)
-      │  synthesized audio
-      ▼
- Audio output (ovos-audio / PlaybackService)
+This page tells which services run in the process and what goes between the satellite and the server.
+
+```mermaid
+flowchart LR
+    M[Microphone] --> V[VAD] --> W[Wake word] --> S[STT]
+    S -- ovos.utterance.handle --> H[hivemind-core]
+    H -- ovos.utterance.speak --> T[TTS] --> P[Speaker]
 ```
 
-Every stage runs on this device. Only two kinds of data cross the network:
+## Services
 
-- Outbound: a HiveMessage carrying the transcribed text utterance, wrapped in the standard HiveMind bus protocol, plus session metadata.
-- Inbound: HiveMessages carrying `speak` (TTS text) or media playback instructions. `ovos-audio` handles these locally.
+| Service | Task |
+| :--- | :--- |
+| `VoiceClient` (`service.py`) | The `ovos-dinkum-listener` service. It does not open a local message bus. It uses the HiveMind connection. |
+| `PlaybackService` (`ovos-audio`) | TTS and media playback |
+| `GUIHost` (`gui.py`) | Optional display, see [GUI host](gui.md) |
+| `PHAL` | Optional hardware plugins, when `ovos-PHAL` is installed |
 
----
+The listener and the audio service run with `validate_source=False`, so they accept messages that come from the server.
+A `configuration.patch` from the satellite does not leave the device.
 
-## Components
+## Messages
 
-### `VoiceClient` (`service.py`)
+The command goes out as a `HiveMessage` of type `bus` with `ovos.utterance.handle`. The answer comes back as
+`ovos.utterance.speak`, and `ovos-audio` does TTS. The internal bus of the satellite gives the answer to the local
+listeners of this name and of the legacy name `speak`. Thus an answer that arrives as `speak` also gets TTS.
 
-`VoiceClient` subclasses `OVOSDinkumVoiceService` from `ovos-dinkum-listener` with one override: `_connect_to_bus()` is a no-op. Instead of opening a local MessageBus WebSocket, the service receives a `HiveMessageBusClient` directly. This routes the OVOS voice loop through the HiveMind connection instead of a local bus.
+The listener and audio services use the HiveMind connection as their bus. Thus their local events also go to the server,
+for example `recognizer_loop:wakeword` and `mycroft.volume.get`. The server refuses the types that the client entry does
+not permit and answers `hive.policy.denied`. The satellite writes a warning. When the refused message is a command, it
+also plays an error sound. The server also answers `hive.policy.denied` when it cannot reach its agent.
 
-### `PlaybackService` (`ovos-audio`)
+## Connection
 
-`PlaybackService` starts alongside `VoiceClient` and also binds to the `HiveMessageBusClient`. It handles TTS playback and any media playback requests (OCP, audio backends) that the hive sends back. `validate_source=False` disables the local ACL check because all messages come from the trusted hive connection.
+`hivemind-bus-client` does the handshake, pins the server key at the first connection and connects again after a lost
+connection.
 
-### `HiveMessageBusClient`
+While the link is down, the satellite drops the messages for the server. Its local services still get them. It writes
+one warning for each outage, and it plays the error sound for each lost command.
 
-Manages the authenticated WebSocket connection to `hivemind-core`. Handles:
-- TLS (including `--selfsigned` bypass for self-signed certificates).
-- `site_id` injection into every message's context for hive-side routing.
-- Reconnection and session identity.
+A start error ends the process, for example an incomplete identity or a microphone plugin that does not load. See
+[Troubleshooting](troubleshooting.md).
 
-### PHAL (optional)
+The process exits with status 1 on purpose in two cases, so that a service manager can restart it:
 
-If `ovos-PHAL` is importable, it is started on the same `HiveMessageBusClient`. PHAL plugins can react to hardware events (buttons, displays) and publish messages that the hive receives as utterances or bus events.
-
----
-
-## Wire protocol
-
-HiveMind uses a WebSocket framing layer on top of the OVOS `Message` format. Each outbound utterance becomes a `HiveMessage` of type `bus` carrying an inner OVOS `recognizer_loop:utterance` message. The hive dispatches it to the skill / intent system exactly as if it were spoken locally.
-
-Inbound messages follow the reverse path: a `speak` message from the hive arrives as a `HiveMessage`, the client unpacks it, and the local `PlaybackService` handles synthesis and audio output.
-
-Session identity (`NodeIdentity`) provides:
-- Access key and password: HMAC-based authentication, derived on connection.
-- Site ID: written into `message.context.site_id` so the hive can address replies back to this satellite specifically.
-
----
-
-## Full-local vs thinner satellites — trade-offs
-
-| Factor | voice-sat (full local) | voice-relay | mic-satellite |
-|--------|------------------------|-------------|---------------|
-| Device compute | High | Medium | Low |
-| Network bandwidth | Very low (text only) | Medium (post-wakeword audio) | High (raw audio) |
-| Audio privacy | All audio stays on device | Audio after wakeword is sent | All audio sent |
-| Server load | Minimal | STT + TTS only | STT + TTS + wakeword |
-| Offline capability | Full (with local plugins) | Partial | Minimal |
-| Latency | Depends on local model speed | STT round-trip | STT round-trip |
-
-Full-local is the right choice when:
-- Privacy regulations or user preference prohibit sending audio off-device.
-- The device is on a slow or unreliable network link.
-- The hive serves many clients and must not bear per-client STT/TTS load.
-
-Thinner satellites are better when:
-- The device cannot support local STT/TTS model inference (RAM, CPU).
-- Centralized model management is preferred.
-- Low device cost matters more than bandwidth efficiency.
+- The listener fails.
+- The client stops for good, for example when the server refuses the access key.
 
 ---
-[← Configuration](configuration.md) · [Home](index.md) · [Deployment →](deployment.md)
-
+[← Configuration](configuration.md) · [Home](index.md) · [Next →](gui.md)

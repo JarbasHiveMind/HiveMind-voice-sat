@@ -1,131 +1,118 @@
-# Getting Started
+# Get a satellite connected
 
-## Prerequisites
+<!-- agent-hint
+covers: the path from an empty machine to a voice satellite connected to a local hivemind-core
+source: hivemind_voice_satellite/__main__.py, pyproject.toml
+generated: no
+verify: grep -q 'allow ovos.utterance.handle --allow recognizer_loop:utterance' docs/getting-started.md && grep -q 'app_name="voice-sat"' hivemind_voice_satellite/__main__.py
+see: configuration.md
+-->
 
-**Hardware**
+This page starts a server, adds a client for the satellite, stores the identity on the device and connects.
+The server and the satellite can be the same machine. In that case, use `127.0.0.1` as the server address.
+Both need Python 3.11 or later. Each of the two programs gets its own folder and virtual environment.
 
-- A microphone accessible to the OS (USB, 3.5 mm, or built-in).
-- A speaker or headphone output for TTS playback.
-- Enough compute to run STT and TTS models locally. A Raspberry Pi 4 (4 GB) is the practical minimum; Pi 5 or any x86 machine is comfortable.
-
-**Software**
-
-- Python 3.11 or later.
-- A running [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core) instance (the "hive") reachable from this device.
-
----
-
-## Install
+## 1. Install the server
 
 ```bash
-pip install --pre HiveMind-voice-sat
+mkdir hivemind-server && cd hivemind-server
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core
 ```
 
-HiveMind-voice-sat is published as pre-releases, so pass `--pre`. Without it, pip
-installs the last stable release, 2.0.1, with an older OVOS listener and audio stack
-(ovos-dinkum-listener 0.5.0, ovos-audio 1.2.0) that does not match these docs. With
-uv, the same install is `uv pip install --prerelease=allow HiveMind-voice-sat`.
+The server needs no audio plugin, because the satellite sends text.
 
-**Linux** — adds ALSA and SoundDevice microphone backends:
+`hivemind-core` sends the text to an OpenVoiceOS message bus at `127.0.0.1:8181`. To get answers, run the message bus
+and [OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) with its skills on the server machine. The satellite
+connects without them. While no message bus answers, the server refuses each command and the satellite plays an error
+sound. With a message bus and no OpenVoiceOS, a command gets silence. When OpenVoiceOS runs and no skill or fallback
+skill matches the command, the satellite plays an error sound.
+
+## 2. Add a client
+
+A new client may send nothing until you permit message types. The satellite sends the command as
+`ovos.utterance.handle`. Permit the older name `recognizer_loop:utterance` too.
 
 ```bash
-pip install --pre "HiveMind-voice-sat[linux]"
+hivemind-core add-client --name my-voice-sat \
+    --allow ovos.utterance.handle --allow recognizer_loop:utterance
 ```
 
-**macOS:**
+The output has these lines. Keep the node ID, the access key and the password.
+
+```text
+Node ID: <node_id>
+Admin Privileges: False
+Friendly Name: my-voice-sat
+Access Key: <access_key>
+Password: <password>
+Allowed Message Types: ovos.utterance.handle, recognizer_loop:utterance
+```
+
+## 3. Start the server
 
 ```bash
-pip install --pre "HiveMind-voice-sat[mac]"
+hivemind-core listen
 ```
 
-Default plugins installed alongside the core package:
+The server listens on port 5678. The log shows `ws listener started`.
 
-| Role | Default plugin |
-|------|---------------|
-| VAD | `ovos-vad-plugin-silero` |
-| Wakeword | `ovos-ww-plugin-vosk` |
-| STT | `ovos-stt-plugin-server` |
-| TTS | `ovos-tts-plugin-server` |
+## 4. Install the satellite
 
-You can swap any of these — see [Configuration](configuration.md).
-
----
-
-## Pairing: get an access key from the hive
-
-On the machine running **HiveMind-core**, add a client entry and note the credentials it prints:
+Use a second terminal, on the satellite machine.
 
 ```bash
-hivemind-core add-client --name my-voice-sat
+mkdir voice-sat && cd voice-sat
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow "HiveMind-voice-sat[linux]"
 ```
 
-Example output:
+The default wake word model needs `ovos-ww-plugin-precise-onnx`, which the satellite package does not install. To use
+that model, run `uv pip install --prerelease=allow ovos-ww-plugin-precise-onnx`. Without it, the satellite uses a
+fallback, see [Configuration](configuration.md#wake-word).
 
-```
-Access Key : abc123...
-Password   : def456...
-```
+On macOS, use the `mac` extra. The ALSA plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install
+`build-essential`, `python3-dev` and `libasound2-dev` first.
 
-These two values identify this satellite to the hive. Keep them. The server does not store them after display, but you can re-list them with `hivemind-core list-clients`.
+## 5. Store the identity
 
----
-
-## First run
-
-Pass the credentials and host directly on the command line:
+Use the app name `voice-sat`. `hivemind-voice-sat` reads the identity of that name.
 
 ```bash
-hivemind-voice-sat \
-  --host <hive-host-or-ip> \
-  --key abc123... \
-  --password def456... \
-  --port 5678
+hivemind-client --app voice-sat set-identity \
+  --key <access_key> --password <password> --host <server_address>
 ```
 
-Or store the identity once so you do not repeat the flags:
+The last line of the output is:
+
+```text
+identity saved: /home/<user>/.config/hivemind/voice-sat/_identity.json
+```
+
+## 6. Run
 
 ```bash
-hivemind-client set-identity \
-  --host <hive-host-or-ip> \
-  --key abc123... \
-  --password def456...
-
-hivemind-voice-sat   # reads ~/.config/hivemind/_identity.json
+hivemind-voice-sat
 ```
 
-If neither credentials nor an identity file are present, the satellite pairs by sound. It hears the pairing password, plays its access key, and hears the address of the server. The [hivemind-ggwave quickstart](https://github.com/JarbasHiveMind/hivemind-ggwave#quickstart) has the steps for the server.
+A good first start has these lines in the log. A later start shows `pattern=KKpsk0` in the first line. The second line
+is for the Vosk fallback. The third line shows that the wake word loaded. The first start downloads a wake word model, so
+the device needs network access.
 
-This pairing needs two programs on the satellite: `ggwave-rx` hears the sound, and `ggwave-cli` plays it. The server needs both programs too. Do these steps on each of the two machines.
+```text
+protocol v3 Noise session established (pattern=XXpsk2)
+Loaded the Wake Word hey_mycroft_vosk with module ovos-ww-plugin-vosk
+Loading hotword: hey_mycroft with engine: <engine>
+HiveMind Voice Satellite is ready.
+```
 
-[Build both programs from the source of ggwave](https://github.com/ggerganov/ggwave#building), because its Python package does not contain them. In the build steps, use `cmake .. -DBUILD_SHARED_LIBS=OFF` instead of `cmake ..`. Then copy both programs from `build/bin` to `~/.local/bin`. If you use another directory, add it to the `PATH`.
+The log can also show errors for wake word plugins that are not installed. The satellite then loads a fallback.
 
-You can then delete the build directory. Without the `-DBUILD_SHARED_LIBS=OFF` option, you must keep it: the copied programs do not start without it, and the satellite waits with no error.
+Say "hey mycroft" and then a command. The log shows `Raw transcription:` with the text. When OpenVoiceOS answers, the
+log shows `Speak:` and the device plays the answer.
 
-If a program is missing, the output shows `ggwave-rx not found` or `ggwave-cli not found`, and the satellite stops with `NodeIdentity not set`. Build and copy the program, or give the credentials as shown above.
-
----
-
-## Verify it works
-
-1. Watch the log output. A successful connection prints:
-
-   ```
-   HiveMind Voice Satellite alive.
-   HiveMind Voice Satellite is ready.
-   ```
-
-2. Say your wakeword (default: *Hey Mycroft*). You should hear a chime.
-3. Ask a question: *"What time is it?"* The hive processes the utterance and the satellite speaks the response.
-
-If you see connection errors, consult [Troubleshooting](troubleshooting.md).
+The log can also show warnings such as `hivemind-core denied 'mycroft.volume.get' (code=acl_disallowed_type)`. The satellite sends
+its local events to the server too, and the server refuses them. These refusals do not stop voice commands.
 
 ---
-
-## Next steps
-
-- Swap STT/TTS/wakeword plugins: [Configuration](configuration.md)
-- Run as a system service: [Deployment](deployment.md)
-- Understand the data flow: [Architecture](architecture.md)
-
----
-[Home](index.md) · [Configuration →](configuration.md)
+[Home](index.md) · [Next →](configuration.md)

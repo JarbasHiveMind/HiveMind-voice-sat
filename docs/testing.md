@@ -1,81 +1,44 @@
-# Testing
+# Run the tests
 
-The test suite has two tiers. The lightweight checks stay fast, and the
-heavyweight HiveMind-side round-trips do not pull the full alpha stack into
-every CI matrix cell.
+<!-- agent-hint
+covers: how to run the tests, what they replace and what CI runs
+source: tests/, pyproject.toml, .github/workflows/
+generated: no
+verify: test -f tests/test_smoke.py && test -f tests/e2e/test_satellite_hivemind_e2e.py && grep -q "ignore=tests/e2e" .github/workflows/build_tests.yml
+see: index.md
+-->
 
-| Tier | Path | Extra | What it covers |
-|------|------|-------|----------------|
-| Smoke | `tests/test_smoke.py` | `[test]` | Packaging, version, the `VoiceClient` surface, console-script import. Network-free, no hivescope. |
-| E2E | `tests/e2e/` | `[e2e]` | Real `hivemind-core` hub + real satellite client over a real `HiveMessageBusClient`, hardware mocked. |
-
-## Running locally
-
-Use a clean virtualenv (the e2e extra pulls the full 2.x alpha stack):
+This page is for contributors.
 
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
-
-# smoke only (fast)
-pip install -e ".[test]"
-pytest tests/test_smoke.py
-
-# full end-to-end suite
-pip install -e ".[e2e]"
-pytest tests/e2e/
+git clone https://github.com/JarbasHiveMind/HiveMind-voice-sat
+cd HiveMind-voice-sat
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow -e '.[e2e]'
+pytest tests/
 ```
 
-No `--pre` is needed: the prerelease dependencies are pinned as minimum versions
-in `pyproject.toml`, so pip resolves the 2.x stack on its own.
+| Path | What it examines |
+| :--- | :--- |
+| `tests/test_smoke.py` | Packaging, version and the command entry point |
+| `tests/test_identity_app_name.py` | The identity name and the command in the missing identity error |
+| `tests/test_first_start_after_pairing.py` | The first start after a pairing by sound connects |
+| `tests/test_ggwave_minimum.py` | The `hivemind-ggwave` requirement refuses the releases that send the access key to a public web service |
+| `tests/test_link_outage.py` | An outage does not stop the listener, and a refused client ends the process |
+| `tests/test_exit_on_unrecoverable.py` | A listener failure ends the process |
+| `tests/test_launcher_configuration_bind.py` | Configuration patches stay on the device |
+| `tests/test_audio_namespace_bridge.py` | The server `speak` reaches the `ovos-audio` listener |
+| `tests/test_gui_host.py` | The GUI host. The cases that need ovos-gui skip without the `gui` extra. |
+| `tests/e2e/` | The satellite against a real `hivemind-core` over a local WebSocket |
 
-## How the e2e tests work
+The end-to-end tests use [hivescope](https://github.com/JarbasHiveMind/hivescope). They replace the microphone, VAD,
+STT and TTS with test objects. No audio device is opened.
 
-`tests/e2e/` boots a real `hivemind-core` hub in-process using
-[hivescope](https://github.com/JarbasHiveMind/hivescope)'s loopback WebSocket
-harness (`TopologyBuilder().add_master(use_loopback=True)`). It registers a
-satellite key and connects the satellite over a real `HiveMessageBusClient`.
-The HiveMind protocol, encryption handshake, ACL/policy chain, and hub
-dispatch are all genuine production code running over a localhost WebSocket.
-
-Only the audio hardware is mocked, and only at the seams that
-`ovos-dinkum-listener` and `ovos-audio` already expose as constructor
-arguments:
-
-- Microphone: a `FakeMicrophone` that returns silent fixed-size chunks.
-- STT: a `FakeSTT` stub. Tests inject utterances on the bus directly.
-- VAD: a `FakeVAD` that reports silence.
-- TTS: a `CapturingTTS` that records synthesis requests instead of writing to
-  a sound device. Injecting a TTS sets `PlaybackService.disable_reload`, so
-  the real audio service never loads a real TTS plugin or opens an audio
-  device.
-
-The tests carry no `importorskip` or `skipif` guards on missing dependencies.
-The `[e2e]` extra is a hard requirement, so the tests always run.
-
-### What the e2e suite asserts
-
-- `test_satellite_hivemind_e2e.py` covers the satellite-side round-trips:
-  - an utterance on the satellite's real bus reaches the real hub agent bus with
-    a stamped `source` (satellite to hub).
-  - the real `VoiceClient` constructs and binds to the HiveMind bus with mocked
-    hardware, and its `_connect_to_bus` no-op leaves the supplied bus in place.
-  - a hub `speak` routed to the satellite peer drives the real `PlaybackService`
-    and its injected fake TTS (hub to satellite).
-- `test_bridge1_conformance.py` covers OVOS-BRIDGE-1 / SESSION-1 conformance
-  (envelope, source/destination, session fidelity, FIFO ordering).
-- `test_acl_policy.py` covers policy admission paths (allowed-types denial,
-  skill-blacklist injection, reserved-session-id gate).
-
-## CI
-
-| Workflow | Job |
-|----------|-----|
-| `build_tests.yml` | smoke (`tests/test_smoke.py`, `[test]`) across Python 3.11–3.13 |
-| `e2e_tests.yml` | e2e (`tests/e2e/`, `[e2e]`) on Python 3.11 |
-| `coverage.yml` | full suite under coverage (`[e2e]`) |
-| `lint.yml`, `pip_audit.yml`, `license_tests.yml`, `repo-health.yml` | static / supply-chain / health gates |
-
-All jobs use the shared `OpenVoiceOS/gh-automations` reusable workflows at `@dev`.
+| CI workflow | What runs |
+| :--- | :--- |
+| `build_tests.yml` | `tests/` without `tests/e2e`, Python 3.11 to 3.13 |
+| `e2e_tests.yml` | `tests/e2e/` |
+| `coverage.yml` | `tests/` with coverage, Python 3.11 |
 
 ---
 [← Troubleshooting](troubleshooting.md) · [Home](index.md)
