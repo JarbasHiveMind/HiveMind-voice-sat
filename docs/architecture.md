@@ -32,7 +32,8 @@ A `configuration.patch` from the satellite does not leave the device.
 ## Messages
 
 The command goes out as a `HiveMessage` of type `bus` with `ovos.utterance.handle`. The answer comes back as
-`ovos.utterance.speak`, with a copy under the legacy name `speak`, and `ovos-audio` does TTS.
+`ovos.utterance.speak`, and `ovos-audio` does TTS. The internal bus of the satellite gives the answer to the local
+listeners of this name and of the legacy name `speak`. Thus an answer that arrives as `speak` also gets TTS.
 
 The listener and audio services use the HiveMind connection as their bus. Thus their local events also go to the server,
 for example `recognizer_loop:wakeword` and `mycroft.volume.get`. The server refuses the types that the client entry does
@@ -47,7 +48,10 @@ connection.
 While the link is down, the satellite drops the messages for the server. Its local services still get them. It writes
 one warning for each outage, and it plays the error sound for each lost command.
 
-The process exits with status 1 in two cases, so that a service manager can restart it:
+A start error ends the process, for example an incomplete identity or a microphone plugin that does not load. See
+[Troubleshooting](troubleshooting.md).
+
+The process exits with status 1 on purpose in two cases, so that a service manager can restart it:
 
 - The listener fails.
 - The client stops for good, for example when the server refuses the access key.
