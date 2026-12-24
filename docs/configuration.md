@@ -33,8 +33,13 @@ file, `~/.config/hivemind/_identity.json`.
 ## Pairing by sound
 
 With no password, the satellite starts [hivemind-ggwave](https://github.com/JarbasHiveMind/hivemind-ggwave) and waits
-for an identity sent as sound. This needs the programs `ggwave-rx` and `ggwave-cli` from
-[ggwave](https://github.com/ggerganov/ggwave). `hivemind-core` does not start the pairing. To pair, save the script from the
+for an identity sent as sound. The satellite and the server each need the programs `ggwave-rx` and `ggwave-cli`.
+[Build both programs from the source of ggwave](https://github.com/ggerganov/ggwave#building), because its Python
+package does not contain them. In the build steps, use `cmake .. -DBUILD_SHARED_LIBS=OFF` instead of `cmake ..`. Then
+copy both programs from `build/bin` to `~/.local/bin`, or to another directory on the `PATH`. Without that option, the
+copied programs need the build directory. If you delete it, they do not start, and the satellite waits with no error.
+
+`hivemind-core` does not start the pairing. To pair, save the script from the
 [hivemind-ggwave README](https://github.com/JarbasHiveMind/hivemind-ggwave#quickstart) on the server and run it. The
 satellite saves the identity to the shared file. A client that the pairing adds has no permissions, so run `allow-msg`
 for it on the server.

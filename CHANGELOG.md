@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.3a1](https://github.com/JarbasHiveMind/HiveMind-voice-sat/tree/2.3.3a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-sat/compare/2.3.2a2...2.3.3a1)
+
+**Merged pull requests:**
+
+- fix: require a hivemind-ggwave that keeps the access key local [\#114](https://github.com/JarbasHiveMind/HiveMind-voice-sat/pull/114) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.3.2a2](https://github.com/JarbasHiveMind/HiveMind-voice-sat/tree/2.3.2a2) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-sat/compare/2.3.2a1...2.3.2a2)
