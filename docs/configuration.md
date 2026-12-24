@@ -53,7 +53,8 @@ that script and all the steps:
    satellite does not read the identity from the pairing.
 2. On the server, run the script in the Python environment of `hivemind-core`, as the same user. The script plays the
    password again and again.
-3. Start `hivemind-voice-sat` on the satellite. If the server does not use port 5678, add `--port <port>`.
+3. Start `hivemind-voice-sat` on the satellite. If the server does not use port 5678, add `--port <port>` on each
+   start, because the pairing does not save the port.
 4. A client that the pairing adds has no permissions. The script logs the `hivemind-core allow-msg` command with the
    node ID. Run it on the server.
 5. Stop the script with Ctrl+C.
