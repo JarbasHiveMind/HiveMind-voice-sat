@@ -46,7 +46,8 @@ plugins do STT and TTS on public servers. Local STT and TTS models use more CPU 
 
 `arecord -l` lists input devices and `aplay -l` lists output devices. The user that runs the satellite must have access
 to the sound devices, usually through the `audio` group. To select a microphone, see
-[Configuration](configuration.md). To make card 1 the ALSA default output, create `~/.asoundrc`:
+[Configuration](configuration.md). To make card 1 the ALSA default for output and input, create `~/.asoundrc`. When the
+microphone is on another card, set its `device` in [Configuration](configuration.md):
 
 ```
 pcm.!default { type hw; card 1; }

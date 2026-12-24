@@ -59,7 +59,7 @@ Set `gui.satellite.enabled` to `true` in `~/.config/mycroft/mycroft.conf`. The h
 | `gui.satellite.core_bus_host` | `127.0.0.1` | The address of the core bus endpoint. The port is 8181. When ovos-messagebus runs on the same device, use another loopback address, for example `127.0.0.2`, and connect the GUI client to it. When the address is in use, the satellite does not start. |
 | `gui.adapters.<name>` | `{}` | The configuration of the adapter `<name>`. The host gives this section to `OVOSGUIAdapterFactory.create_all`. |
 
-The `default_qt_version` key of the legacy adapter gives the Qt version for a client that sends none.
+The `default_qt_version` key of the legacy adapter gives the Qt version in the `mycroft.gui.port` reply for a client that sends none. On the GUI WebSocket, the adapter reads `gui.default_qt_version` instead.
 
 ## Message flow
 
@@ -69,7 +69,7 @@ The `default_qt_version` key of the legacy adapter gives the Qt version for a cl
 4. The host gives the message to `NamespaceManager` in the session `default`. The Qt5 client sends no session, so its adapter session is `default`.
 5. `NamespaceManager` calls the hooks of the adapters, and the adapters update the GUI clients.
 
-Each message that ovos-gui, an adapter or a GUI client emits on the satellite goes to the server too, in the session of the satellite. Examples are a page event such as `ovos-skill-alerts.openvoiceos.ovos.alerts.cancel_timer`, `gui.interaction`, and a shell action such as `mycroft.stop`. The satellite does not filter these messages: the message type ACL of the server decides which ones it accepts. For each message that the ACL refuses, the server writes one log line and sends `hive.policy.denied` back to the satellite. When the satellite has no connection to the server, the messages stay on the satellite, so the display continues to work.
+Each message that ovos-gui, an adapter or a GUI client emits on the satellite goes to the server too, in the session of the satellite. Examples are a page event such as `ovos-skill-alerts.openvoiceos.ovos.alerts.cancel_timer`, `gui.page_interaction`, and a shell action such as `mycroft.stop`. The satellite does not filter these messages: the message type ACL of the server decides which ones it accepts. For each message that the ACL refuses, the server writes one log line and sends `hive.policy.denied` back to the satellite. When the satellite has no connection to the server, the messages stay on the satellite, so the display continues to work.
 
 ## Core bus endpoint
 
@@ -87,10 +87,10 @@ The host answers `mycroft.gui_service.is_alive` and `mycroft.skills.is_alive`. W
 
 The server needs no configuration to send GUI messages to the satellite. The message type ACL of hivemind-core applies only to the messages that the satellite sends.
 
-The satellite sends every GUI message to the server. Allow the ones that the server must handle. These are the page events of the skills that the satellite shows, `gui.interaction`, the OCP search messages and the shell actions that you use. Replace `1` with the node ID of the satellite:
+The satellite sends every GUI message to the server. Allow the ones that the server must handle. These are the page events of the skills that the satellite shows, the OCP search messages and the shell actions that you use. Replace `1` with the node ID of the satellite:
 
 ```bash
-hivemind-core allow-msg gui.interaction ovos.common_play.search ovos.common_play.play_search ovos.common_play.skills.get 1
+hivemind-core allow-msg ovos.common_play.search ovos.common_play.play_search ovos.common_play.skills.get 1
 hivemind-core allow-msg ovos-skill-alerts.openvoiceos.ovos.alerts.cancel_timer 1
 ```
 
