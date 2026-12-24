@@ -1,7 +1,7 @@
 name: E2E Tests
 
 # HiveMind-side end-to-end tests (tests/e2e/). These boot a REAL hivemind-core
-# hub (via hivescope's loopback WebSocket harness) and drive the REAL satellite
+# server (via hivescope's loopback WebSocket harness) and drive the REAL satellite
 # client over a real HiveMessageBusClient, mocking only the audio hardware
 # (microphone / STT / VAD / TTS are in-process fakes). They need the full alpha
 # `[e2e]` stack (hivescope + hivemind-core + ovos-* 2.x), which is pinned as

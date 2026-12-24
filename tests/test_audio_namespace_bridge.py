@@ -1,8 +1,8 @@
-"""The hub's legacy ``speak`` reaches the topic ovos-audio 2.x listens on.
+"""The server's legacy ``speak`` reaches the topic ovos-audio 2.x listens on.
 
 ovos-audio 2.0.0 moved its audio output to the OVOS spec bus namespace
 (ovos-audio#165): ``PlaybackService`` registers one listener, on
-``ovos.utterance.speak``, and no longer listens on ``speak``. The hub still
+``ovos.utterance.speak``, and no longer listens on ``speak``. The server still
 sends ``speak`` over HiveMind, and the satellite delivers it on its internal
 bus. The satellite can run on ovos-audio 2.x only because that bus
 modernizes: a legacy topic also fires the spec twin. This pins that, so a
@@ -18,18 +18,18 @@ def _client():
     identity = MagicMock()
     identity.password = "correct-horse-battery-staple-92"
     identity.access_key = "sat-key"
-    identity.default_master = "ws://hub"
+    identity.default_master = "ws://server"
     identity.default_port = 5678
     identity.site_id = "site"
-    return HiveMessageBusClient(identity=identity, host="ws://hub", port=5678,
+    return HiveMessageBusClient(identity=identity, host="ws://server", port=5678,
                                 key="sat-key", password="correct-horse-battery-staple-92")
 
 
-def test_a_legacy_speak_from_the_hub_fires_the_spec_listener_ovos_audio_2_registers():
+def test_a_legacy_speak_from_the_server_fires_the_spec_listener_ovos_audio_2_registers():
     bus = _client()
     seen = []
     bus.on("ovos.utterance.speak", lambda m: seen.append(m))
-    # what a BUS frame from the hub becomes on the satellite's internal bus
+    # what a BUS frame from the server becomes on the satellite's internal bus
     bus.internal_bus.emit(Message("speak", {"utterance": "hello"}))
     assert [m.msg_type for m in seen] == ["ovos.utterance.speak"]
     assert seen[0].data["utterance"] == "hello"

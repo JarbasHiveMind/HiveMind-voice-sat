@@ -109,7 +109,7 @@ def connect(host, key, password, port, selfsigned, siteid):
     # Configuration.bus is process-global and the last bind wins. Bind the
     # configuration sync to the internal bus again after every service has
     # started, so a service that bound it to the HiveMind client cannot send
-    # configuration.patch to the hub.
+    # configuration.patch to the server.
     _keep_configuration_sync_local(bus)
 
     wait_for_exit_signal()
