@@ -57,9 +57,10 @@ client, and its log shows `server Noise static key CHANGED`. Do the steps in
 ## `client Noise static key contradicts the pinned key`
 
 The server pins the key of the first device that uses an access key. The server logs this message when a different
-device, or a device with a new home directory, uses that access key. Add a new client for the device, and store its key
-and password on the device with the [`set-identity` command](getting-started.md#5-store-the-identity). Or keep the
-client and clear the pin on the server:
+device, or a device with a new home directory, uses that access key. [Add a new client](getting-started.md#2-add-a-client) for the
+device, stop the satellite, store the new key and password with the
+[`set-identity` command](getting-started.md#5-store-the-identity) and start the satellite. Or keep the client and clear
+the pin on the server:
 
 ```bash
 hivemind-core reset-noise-pin <node_id>
