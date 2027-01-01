@@ -27,30 +27,52 @@ password, the access key and the server address with `set-identity`.
 ## `protocol v3 Noise handshake FAILED`
 
 The password is not the password of this client on the server. The satellite tries again. By default, after 5 failures
-in 60 seconds, the server refuses more attempts from that access key until the period ends. The satellite then exits
-with `HiveMind refused this identity: too many failed handshakes`. Store the correct password with `set-identity`, and
-start the satellite again.
+in 60 seconds, the server refuses more attempts from that access key until the period ends, and the reason is then
+`too many failed handshakes`. Stop the satellite, store the correct password with the
+[`set-identity` command](getting-started.md#5-store-the-identity), wait one minute and start the satellite.
+
+If the server logs `client Noise static key contradicts the pinned key`, the password is not the cause. See
+[that section](#client-noise-static-key-contradicts-the-pinned-key).
 
 ## `HiveMind refused this identity`
 
-The satellite stops the connection and exits. The text after the colon gives the reason. For a reason about the server
-key or failed handshakes, see the sections on this page. When the reason is about the access key, run
-`hivemind-core list-clients` on the server. Then store the correct key with `set-identity`.
+The text after the colon gives the reason. For a reason about a Noise key or failed handshakes, see the other sections
+on this page. For `invalid api key`, run `hivemind-core list-clients` on the server and compare the access keys. The
+table cuts long keys. To copy a key, use `hivemind-core export-clients`, which prints the full keys and passwords.
+
+- The server does not have the key: [add a client](getting-started.md#2-add-a-client). To keep the key and the password
+  of the satellite, give them with `--access-key` and `--password`. If you do not give them, stop the satellite, store
+  the new key and password with the [`set-identity` command](getting-started.md#5-store-the-identity) and start the
+  satellite.
+- The satellite has a different key: stop the satellite, store the correct key with the
+  [`set-identity` command](getting-started.md#5-store-the-identity) and start the satellite.
+
+After a repair on the server, examine the satellite process. If it exited, start it. The
+[systemd service](deployment.md) does that by itself. If it runs, it tries again by itself in a few minutes.
+
+A new installation of the server usually has a new server key. The satellite then does not connect after you add the
+client, and its log shows `server Noise static key CHANGED`. Do the steps in
+[that section](#server-noise-static-key-changed).
 
 ## `client Noise static key contradicts the pinned key`
 
 The server pins the key of the first device that uses an access key. The server logs this message when a different
-device, or a device with a new home directory, uses that access key. Add a new client for the device, or clear the pin
-on the server:
+device, or a device with a new home directory, uses that access key. [Add a new client](getting-started.md#2-add-a-client) for the
+device, stop the satellite, store the new key and password with the
+[`set-identity` command](getting-started.md#5-store-the-identity) and start the satellite. Or keep the client and clear
+the pin on the server:
 
 ```bash
 hivemind-core reset-noise-pin <node_id>
 ```
 
+If the satellite process exited after `too many failed handshakes`, wait one minute before you start it.
+
 ## `server Noise static key CHANGED`
 
-The satellite pins the server key at the first connection, and it exits when the key is different. When you did not
-install the server again, another machine can be at that address. After a new installation of the server, run:
+The satellite pins the server key at the first connection, and it does not connect when the key is different. When you
+did not install the server again, another machine can be at that address. After a new installation of the server, stop
+the satellite, run this command on it and start it again:
 
 ```bash
 hivemind-client --app voice-sat forget-server
